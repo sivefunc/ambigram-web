@@ -4,11 +4,11 @@ Make a two-word sculpture with perpendicular readings. Open **standalone/Ambigra
 
 ## Website and editor
 
-The web build serves the showcase at `/` and the editor at `/editor/`. **Open editor** resumes your last draft. **Edit example** and **Use this finish** keep a separate draft for each example. Scroll to turn VIVA into VENEZUELA, drag the sculpture or press the turn button. Choose a studio render to open its exact model in the editor. Scroll through the final section to build L♥VE in simulated 0.2 mm layers. The site respects reduced motion preferences.
+The web build serves the showcase at `/` and the editor at `/editor/`. **Open editor** resumes your last draft. **Edit example** and **Use this finish** keep a separate draft for each example. Scroll to turn AMOR into LOVE, drag the sculpture or press the turn button. Choose a studio render to open its exact model in the editor. Scroll through the final section to build L♥VE in simulated 0.2 mm layers. The site respects reduced motion preferences.
 
-[Download all four designs](https://ambigram.joan.engineer/Ambigram-collection.zip) for the VIVA / VENEZUELA example and three studio models. The archive pairs each editable JSON project with a 3MF for your slicer.
+[Download all five designs](https://ambigram.joan.engineer/Ambigram-collection.zip) for AMOR / LOVE, VIVA / VENEZUELA and three studio models. The archive pairs each editable JSON project with a 3MF for your slicer.
 
-New designs start with **VIVA / VENEZUELA** in Barlow Condensed ExtraBold, with poppy red and forest green letters on a cream capsule. L♥VE / AMOR is still available in the gallery. **Help → Restore example** loads VIVA / VENEZUELA into the current draft. Undo restores the previous one.
+New designs start with **AMOR / LOVE** in Barlow Condensed ExtraBold, with poppy red and forest green letters on a cream capsule. VIVA / VENEZUELA and L♥VE / AMOR are still available in the gallery. **Help → Restore example** loads AMOR / LOVE into the current draft. Undo restores the previous one.
 
 ## Make a design
 

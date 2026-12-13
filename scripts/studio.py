@@ -118,5 +118,5 @@ def shoot(i,proof):
     bpy.ops.render.render(write_still=True)
 
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-for idx in range(4):
+for idx in ([3] if 'share' in args else range(4)):
     shoot(idx,'proof' in args)

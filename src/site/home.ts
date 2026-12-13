@@ -1,6 +1,6 @@
 import { reduced as motion, story, walkthrough } from './story'
 import { textures } from '../model'
-import { featured, samples, finishes } from '../samples'
+import { featured, carousel, examples, finishes, namedExamples } from '../samples'
 const get = (id: string) => document.getElementById(id)!
 const canvas = document.querySelector('canvas')!
 const files = import.meta.glob<string>('./*.mesh', { query: '?url', import: 'default', eager: true })
@@ -10,25 +10,27 @@ let preview: Awaited<ReturnType<typeof import('./preview').createPreview>> | und
 get('guide').onclick = () => document.querySelector('dialog')!.showModal()
 function flip(to: boolean) {
   side = to
-  const d = samples[current]
+  const d = carousel[current]
   get('fallback').textContent = side ? d.side : d.front
   get('fallback').style.color = d.colors[Number(side)]
   preview?.turn(side)
 }
 async function load(index: number) {
-  current = (index + samples.length) % samples.length
-  const design = samples[current]
+  current = (index + carousel.length) % carousel.length
+  const design = carousel[current]
   for (const [i, id] of ['front', 'side'].entries()) {
     get(id).textContent = i ? design.side : design.front
     get(id).style.color = design.colors[i]
   }
-  get('edit').setAttribute('href', '/editor/?example=' + (current === featured ? 'viva' : current))
+  const key =
+    Object.entries(namedExamples).find(([, d]) => d === design)?.[0] ?? examples.indexOf(design)
+  get('edit').setAttribute('href', '/editor/?example=' + key)
   side = false
   get('fallback').textContent = design.front
   get('fallback').style.color = design.colors[0]
   try {
-    const [module, bytes] = await Promise.all([import('./preview'), asset(current)])
-    if (samples[current] !== design) return
+    const [module, bytes] = await Promise.all([import('./preview'), asset(design)])
+    if (carousel[current] !== design) return
     preview ??= module.createPreview(canvas, (value) => {
       side = value
     })
@@ -36,7 +38,7 @@ async function load(index: number) {
     get('fallback').hidden = true
     canvas.hidden = false
   } catch {
-    if (samples[current] !== design) return
+    if (carousel[current] !== design) return
     canvas.hidden = true
     get('fallback').hidden = false
   }
@@ -44,7 +46,7 @@ async function load(index: number) {
 get('flip').onclick = () => flip(!side)
 get('prev').onclick = () => load(current - 1)
 get('next').onclick = () => load(current + 1)
-load(featured)
+load(0)
 
 function nearby(id: string, run: () => void) {
   const observer = new IntersectionObserver(
@@ -58,7 +60,8 @@ function nearby(id: string, run: () => void) {
   )
   observer.observe(get(id))
 }
-async function asset(index: number) {
+async function asset(design: typeof featured) {
+  const index = examples.indexOf(design)
   const response = await fetch(files['./' + index + '.mesh'])
   if (!response.ok) throw Error('Preview unavailable')
   return response.arrayBuffer()
@@ -70,10 +73,10 @@ let progress = 0
 function position(value: number) {
   progress = value
   const side = value >= 0.5
-  word.textContent = side ? 'VENEZUELA' : 'VIVA'
+  word.textContent = side ? featured.side : featured.front
   reader.style.setProperty('--turn', String(value))
   reader.dataset.reading = side ? 'side' : 'front'
-  get('otherWord').textContent = side ? 'See VIVA' : 'See VENEZUELA'
+  get('otherWord').textContent = 'See ' + (side ? featured.front : featured.side)
 }
 get('turnButton').onclick = () => {
   const next = progress < 0.5
@@ -92,9 +95,9 @@ function build(value: number) {
 }
 nearby('print', async () => {
   try {
-    const [module, bytes] = await Promise.all([import('./preview'), asset(1)])
+    const [module, bytes] = await Promise.all([import('./preview'), asset(examples[1])])
     assembly = module.createPreview(get('build') as HTMLCanvasElement, () => {}, 'print')
-    assembly.display(bytes, samples[1].colors)
+    assembly.display(bytes, examples[1].colors)
     build(built)
     get('height').hidden = false
   } catch {
@@ -114,7 +117,7 @@ nearby('turn', async () => {
       (side) => position(Number(side)),
       'reader',
     )
-    rotation.display(bytes, samples[featured].colors)
+    rotation.display(bytes, featured.colors)
     rotation.scrub(progress)
     word.hidden = true
   } catch {
@@ -126,13 +129,13 @@ let closeup: typeof preview
 let selected = 0
 async function finish(index: number) {
   selected = index
-  const file = samples.length + index
+  const file = examples.indexOf(finishes[index])
   get('finishLink').setAttribute('href', '/editor/?example=' + file)
   buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === index)))
   const canvas = get('closeup') as HTMLCanvasElement
   const fallback = canvas.parentElement!.querySelector('strong')!
   try {
-    const [module, bytes] = await Promise.all([import('./preview'), asset(file)])
+    const [module, bytes] = await Promise.all([import('./preview'), asset(finishes[index])])
     if (index !== selected) return
     closeup ??= module.createPreview(canvas, () => {}, 'detail')
     closeup.display(bytes, [...finishes[index].colors, '#9f815e'])

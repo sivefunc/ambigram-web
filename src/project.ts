@@ -1,4 +1,4 @@
-import { featured, examples } from './samples'
+import { featured, examples, namedExamples } from './samples'
 import { initial, type Design } from './model'
 import { restoreDesign } from './savedDesign'
 
@@ -17,7 +17,7 @@ export type ViewSettings = {
 export type Project = { name: string; design: Design; print: Profile; view: ViewSettings }
 export const defaults: Project = {
   name: 'Untitled design',
-  design: examples[featured],
+  design: featured,
   print: { layerHeight: 0.2, lineWidth: 0.4 },
   view: { mode: '3D', grid: true, azimuth: 0.36, elevation: 0.4, zoom: 1 },
 }
@@ -53,8 +53,8 @@ function isView(v: unknown): v is ViewSettings {
 const example =
   typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('example')
 const sample =
-  example === 'viva'
-    ? examples[featured]
+  example === 'viva' || example === 'amor'
+    ? namedExamples[example]
     : example !== null && /^\d+$/.test(example)
       ? examples[+example]
       : undefined

@@ -5,14 +5,12 @@ import { parse } from 'opentype.js'
 import { encode } from '../src/export'
 import { build } from '../src/geometry'
 import { defaults, projectJSON } from '../src/project'
-import { collection, samples, featured } from '../src/samples'
-
-const downloads = [...collection, samples[featured]]
+import { downloads } from '../src/samples'
 
 export async function* studioModels() {
   const lib = await Module()
   lib.setup()
-  for (const design of [...collection, base]) {
+  for (const design of downloads) {
     const bytes = readFileSync('src/fonts/' + design.font + '.woff')
     const model = build(lib, parse(Uint8Array.from(bytes).buffer), design)
     if (model.parts !== 1) throw Error('Detached pieces in ' + design.front)

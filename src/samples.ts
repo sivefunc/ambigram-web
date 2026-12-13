@@ -2,8 +2,17 @@ import { blankMark, initial, type Design } from './model'
 
 // Only the website preview is baked. Editing a sample uses the same design
 // parameters and geometry worker as an ordinary project.
-export const featured = 2
 const common: Design = { ...initial, lift: 0, supports: true, autoDiameter: true, base: 'capsule' }
+export const featured: Design = {
+  ...common,
+  front: 'AMOR',
+  side: 'LOVE',
+  height: 26,
+  spacing: 2,
+  font: 'barlow-condensed',
+  colors: ['#d84632', '#14634f', '#fff0d6'],
+}
+export const viva: Design = { ...featured, front: 'VIVA', side: 'VENEZUELA' }
 export const samples: Design[] = [
   { ...common, front: 'SUN', side: 'SKY', colors: ['#ef532a', '#294cc3', '#fff0d6'], thickness: 6 },
   {
@@ -14,15 +23,7 @@ export const samples: Design[] = [
     colors: ['#d84632', '#14634f', '#fff0d6'],
     font: 'inter',
   },
-  {
-    ...common,
-    front: 'VIVA',
-    side: 'VENEZUELA',
-    height: 26,
-    spacing: 2,
-    font: 'barlow-condensed',
-    colors: ['#d84632', '#14634f', '#fff0d6'],
-  },
+  viva,
 ]
 
 // A taller rim makes the physical cuts easy to compare in the gallery.
@@ -74,4 +75,8 @@ export const collection: Design[] = [
     thickness: 7,
   },
 ]
-export const examples = [...samples, ...finishes, ...collection]
+// Numeric example IDs are also saved-draft keys. Keep the existing order.
+export const examples = [...samples, ...finishes, ...collection, featured]
+export const carousel = [featured, ...samples]
+export const namedExamples = { amor: featured, viva }
+export const downloads = [...collection, featured, viva]

@@ -45,7 +45,7 @@ print("Strict 3MF import passed with 3 surface materials.")
 
 # Check the actual ZIP served to visitors with independent readers.
 with ZipFile(dest.parent / "dist" / "Ambigram-collection.zip") as archive:
-    for name in ("LOVE-AMOR", "SUN-SKY", "SOL-LUNA", "VIVA-VENEZUELA"):
+    for name in ("LOVE-AMOR", "SUN-SKY", "SOL-LUNA", "AMOR-LOVE", "VIVA-VENEZUELA"):
         path = dest / (name + ".3mf")
         path.write_bytes(archive.read(path.name))
         model = wrapper.CreateModel()

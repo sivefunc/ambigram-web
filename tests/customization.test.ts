@@ -10,7 +10,7 @@ import { islandAnchor } from '../src/supports'
 import { autoDiameter, blankMark, clean, geometry, plainLetter, type Design } from '../src/model'
 import { readProject, projectJSON, defaults } from '../src/project'
 import { paint } from '../src/paint'
-import { collection, examples } from '../src/samples'
+import { downloads, examples } from '../src/samples'
 import { encode } from '../src/export'
 import { clampLabel } from '../src/placement'
 import { cleanLabel, symbols } from '../src/symbols'
@@ -20,7 +20,7 @@ const base = defaults.design
 const font = testFont(base.font)
 test('downloaded projects reopen the studio designs with their 3MF colors', async () => {
   const files = unzipSync(await buildCollection())
-  for (const design of [...collection, base]) {
+  for (const design of downloads) {
     const name = design.front.replace('♥', 'O') + '-' + design.side
     assert.deepEqual(readProject(strFromU8(files[name + '.ambigram.json'])).design, design)
     const model = strFromU8(unzipSync(files[name + '.3mf'])['3D/3dmodel.model'])

@@ -92,8 +92,8 @@ async function verify(url, offline) {
   await click('Help')
   await click('Restore example')
   await ready()
-  assert.equal(await front.inputValue(), 'VIVA')
-  assert.equal(await side.inputValue(), 'VENEZUELA')
+  assert.equal(await front.inputValue(), 'AMOR')
+  assert.equal(await side.inputValue(), 'LOVE')
   // Keep the historical A/B mesh, layer and exporter assertions on their original profile.
   await page.evaluate(() =>
     localStorage.setItem('ambiform:1', JSON.stringify({ front: 'FORM', side: 'TYPE' })),
@@ -581,11 +581,21 @@ async function verify(url, offline) {
   if (!offline) {
     await page.goto(url)
     await page.locator('#flip').waitFor()
-    assert.equal(await page.locator('#front').innerText(), 'VIVA')
-    await page.getByRole('button', { name: 'Next example' }).click()
-    assert.equal(await page.locator('#front').innerText(), 'SUN')
+    assert.equal(await page.locator('#front').innerText(), 'AMOR')
+    assert.equal(await page.locator('#side').innerText(), 'LOVE')
+    assert.equal(await page.locator('#edit').getAttribute('href'), '/editor/?example=amor')
     await click('Previous example')
     assert.equal(await page.locator('#front').innerText(), 'VIVA')
+    assert.equal(await page.locator('#side').innerText(), 'VENEZUELA')
+    await page.locator('#edit').click()
+    await ready()
+    assert.equal(await front.inputValue(), 'VIVA')
+    assert.equal(await side.inputValue(), 'VENEZUELA')
+    await page.goto(url)
+    await click('Next example')
+    assert.equal(await page.locator('#front').innerText(), 'SUN')
+    await click('Previous example')
+    assert.equal(await page.locator('#front').innerText(), 'AMOR')
     await page.getByRole('button', { name: 'Rotate example' }).click()
     await page.waitForTimeout(1400)
     assert.ok(await page.locator('#fallback').isHidden())
@@ -593,7 +603,8 @@ async function verify(url, offline) {
     await click('Close')
     await page.locator('#edit').click()
     await ready()
-    assert.equal(await front.inputValue(), 'VIVA')
+    assert.equal(await front.inputValue(), 'AMOR')
+    assert.equal(await side.inputValue(), 'LOVE')
     assert.equal((await currentDesign()).supportColor, '#ed3755')
     await page.goto(url)
     await page.locator('#turn').evaluate((el) =>
@@ -620,7 +631,7 @@ async function verify(url, offline) {
     )
     for (const [path, content] of [
       ['llms.txt', '# Ambigram'],
-      ['index.md', 'VENEZUELA'],
+      ['index.md', 'LOVE'],
       ['editor/index.md', '3MF'],
       ['robots.txt', 'sitemap.xml'],
       ['sitemap.xml', canonical + 'editor/'],

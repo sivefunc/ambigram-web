@@ -9,5 +9,5 @@
 
 ## Application
 
-- [Showcase](https://ambigram.joan.engineer/) includes a rotating VIVA / VENEZUELA example and an editor walkthrough.
+- [Showcase](https://ambigram.joan.engineer/) includes a rotating AMOR / LOVE example and an editor walkthrough.
 - [3D ambigram editor](https://ambigram.joan.engineer/editor/) opens the current local draft or a fresh design.
