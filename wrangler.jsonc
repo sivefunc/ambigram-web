@@ -2,12 +2,10 @@
   "name": "ambigram-web",
   "compatibility_date": "2026-06-01",
   "workers_dev": false,
-  "routes": [
-    { "pattern": "ambigram.joan.engineer", "custom_domain": true }
-  ],
+  "routes": [{ "pattern": "ambigram.joan.engineer", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
-  }
+    "not_found_handling": "none",
+  },
 }

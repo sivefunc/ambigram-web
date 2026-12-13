@@ -1,0 +1,3 @@
+# Keep generated geometry baselines and legacy project fixtures byte-for-byte.
+tests/golden.json
+tests/fixtures/
