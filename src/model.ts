@@ -44,6 +44,8 @@ export const supportTypes = {
 export type Support = keyof typeof supportTypes
 export type Match = { id: string; front: string; side: string }
 export type Comparison = { matches: Match[]; area: number }
+export const ridges = { smooth: 'Smooth', ripple: 'Ripple', pleats: 'Pleats', reeds: 'Reeds' }
+export const grooves = { smooth: 'Smooth', along: 'Lines', across: 'Across', grid: 'Grid' }
 export const textures = { smooth: 'Smooth', fluted: 'Fluted', dots: 'Dots', diamonds: 'Diamonds' }
 export const baseTypes = ['rectangle', 'ellipse', 'circle', 'capsule', 'octagon', 'none'] as const
 export type LetterEdit = { scale: number; x: number; y: number; front?: string; side?: string }
@@ -82,6 +84,11 @@ export type Shape = {
   height: number
   spacing: number
   base: (typeof baseTypes)[number]
+  letterTexture?: keyof typeof ridges
+  postTexture?: keyof typeof ridges
+  topTexture?: keyof typeof grooves
+  pitch?: number
+  relief?: number
   texture?: keyof typeof textures
   padding: number
   engraving: Engraving
@@ -97,7 +104,7 @@ export type Shape = {
   diameter: number
 }
 export type Colors = [string, string, string]
-export type Design = Shape & { colors: Colors; supportColor?: string }
+export type Design = Shape & { colors: Colors; supportColor?: string; accentColor?: string }
 export const initial: Design = {
   front: 'FORM',
   side: 'TYPE',
@@ -124,7 +131,7 @@ export const clean = (s: string) =>
     .replace(/[^A-Z0-9 ♥★⚡✿◆☾]/g, '')
     .slice(0, maxLength)
 export function geometry(design: Design): Shape {
-  const { colors: _, supportColor: _supportColor, ...shape } = design
+  const { colors: _, supportColor: _supportColor, accentColor: _accentColor, ...shape } = design
   const letters: Shape['letters'] = {}
   for (const [id, { scale, x, y }] of Object.entries(shape.letters))
     if (scale !== 100 || x || y) letters[id] = { scale, x, y }
@@ -146,6 +153,7 @@ export type MarkSurface = {
 export interface Model {
   mark?: MarkSurface
   marks: MarkSurface[]
+  accents: [number, number][]
   facePosts: Uint16Array
   layouts: Record<Distribution, Comparison>
   anchors: { posts: number; floating: number; height: number; branches: number; diameter: number }[]

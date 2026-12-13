@@ -374,7 +374,7 @@ export function createScene(
       for (let j = 0; j < 3; j++) list[m].toArray(rgb, i * 9 + 3 * j)
     })
     // Approximate contact shadows inside cuts smaller than the occlusion grid.
-    for (const [start, end] of model.recesses) {
+    for (const [start, end] of d.accentColor ? [] : model.recesses) {
       for (let i = start * 9; i < end * 9; i++) rgb[i] *= 0.52
     }
     mesh.geometry.setAttribute('color', new T.BufferAttribute(rgb, 3))

@@ -1,4 +1,4 @@
-name: Ambiform regression checks
+name: Ambigram regression checks
 on: [push, pull_request]
 permissions:
   contents: read

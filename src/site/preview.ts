@@ -4,7 +4,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 export function createPreview(
   canvas: HTMLCanvasElement,
   onTurn: (side: boolean) => void,
-  mode: 'hero' | 'reader' | 'detail' = 'hero',
+  mode: 'hero' | 'reader' | 'detail' | 'print' = 'hero',
 ) {
   const detail = mode === 'detail'
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
@@ -27,6 +27,17 @@ export function createPreview(
     new T.BufferGeometry(),
     new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
   )
+  const plane = new T.Plane(new T.Vector3(0, 0, -1), 0)
+  const future = plane.clone().negate()
+  let layers = 0,
+    lastLayer = -1
+  const step = 0.2
+  if (mode === 'print') {
+    renderer.localClippingEnabled = true
+    mesh.material.clippingPlanes = [plane]
+    mesh.material.clipShadows = true
+    mesh.material.side = T.DoubleSide
+  }
   mesh.castShadow = mesh.receiveShadow = true
   scene.add(mesh, key, fill, new T.HemisphereLight('#fff7ee', '#d5d9ff', 1.45))
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -44,7 +55,7 @@ export function createPreview(
     const c = Math.cos(angle),
       s = Math.sin(angle)
     const v = mesh.geometry.attributes.position
-    const tilt = detail ? 0.13 : 0.105 + 0.205 * Math.sin(2 * angle),
+    const tilt = detail ? 0.13 : (mode === 'reader' ? 0.025 : 0.07) + 0.215 * Math.sin(2 * angle),
       a = Math.sin(tilt),
       b = Math.cos(tilt)
     let l = Infinity,
@@ -133,6 +144,17 @@ export function createPreview(
   }
   return {
     turn,
+    build(progress: number) {
+      const layer = Math.max(1, Math.round(progress * layers))
+      if (lastLayer !== layer) {
+        lastLayer = layer
+        plane.constant = step * layer
+        future.constant = -plane.constant
+        renderer.shadowMap.needsUpdate = true
+        render()
+      }
+      return [layer, layers]
+    },
     scrub(progress: number) {
       if (drag) return
       stop()
@@ -154,10 +176,27 @@ export function createPreview(
         for (let j = 0; j < 3; j++) palette[value].toArray(rgb, i * 9 + 3 * j)
       })
       mesh.geometry.setAttribute('color', new T.BufferAttribute(rgb, 3))
+      if (mode === 'print') {
+        mesh.geometry.computeBoundingBox()
+        layers = Math.ceil(mesh.geometry.boundingBox!.max.z / step)
+        const ghost = new T.Mesh(
+          mesh.geometry,
+          new T.MeshBasicMaterial({
+            color: '#fff8e6',
+            opacity: 0.43,
+            transparent: true,
+            clippingPlanes: [future],
+          }),
+        )
+        scene.add(ghost)
+      }
       renderer.shadowMap.needsUpdate = true
-      angle = reduced.matches || mode !== 'hero' ? 0 : 0.19
+      angle = mode === 'print' ? 0.135 : reduced.matches || mode !== 'hero' ? 0 : 0.065
       resize()
-      if (!reduced.matches && mode === 'hero') timer = window.setTimeout(() => turn(true), 3000)
+      if (!reduced.matches && mode === 'hero')
+        timer = window.setTimeout(() => {
+          if (!reduced.matches && canvas.getBoundingClientRect().bottom > 0) turn(true)
+        }, 3800)
     },
   }
 }

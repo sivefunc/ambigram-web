@@ -1,12 +1,14 @@
-# Ambiform
+# Ambigram
 
-Make a two-word sculpture with perpendicular readings. Open **standalone/Ambiform.html** in a modern browser for a self-contained offline editor. The web build can also run from any static host. Geometry generation, design settings and export processing stay on this device. The optional online font library uses Fontsource and jsDelivr. WebGL 2 enables orbiting. The two vector projections and exports also work without WebGL.
+Make a two-word sculpture with perpendicular readings. Open **standalone/Ambigram.html** in a modern browser for a self-contained offline editor. The web build can also run from any static host. Geometry generation, design settings and export processing stay on this device. The optional online font library uses Fontsource and jsDelivr. WebGL 2 enables orbiting. The two vector projections and exports also work without WebGL.
 
 ## Website and editor
 
-The web build serves the showcase at `/` and the editor at `/editor/`. **Open editor** resumes your last draft. **Edit example** and **Use this finish** keep a separate draft for each example. Scroll through HOLA / MEXICO, drag the sculpture, or use the angle control. The site respects reduced motion preferences.
+The web build serves the showcase at `/` and the editor at `/editor/`. **Open editor** resumes your last draft. **Edit example** and **Use this finish** keep a separate draft for each example. Scroll to turn VIVA into VENEZUELA, drag the sculpture or press the turn button. Choose a studio render to open its exact model in the editor. Scroll through the final section to build L♥VE in simulated 0.2 mm layers. The site respects reduced motion preferences.
 
-New designs start with **L♥VE / AMOR** in Inter Black, with poppy red and forest green letters on a cream ellipse. **Help → Restore example** loads this design into the current draft. Undo restores the previous one.
+[Download all four designs](https://ambigram.joan.engineer/Ambigram-collection.zip) for the VIVA / VENEZUELA example and three studio models. The archive pairs each editable JSON project with a 3MF for your slicer.
+
+New designs start with **VIVA / VENEZUELA** in Barlow Condensed ExtraBold, with poppy red and forest green letters on a cream capsule. L♥VE / AMOR is still available in the gallery. **Help → Restore example** loads VIVA / VENEZUELA into the current draft. Undo restores the previous one.
 
 ## Make a design
 
@@ -20,7 +22,7 @@ New designs start with **L♥VE / AMOR** in Inter Black, with poppy red and fore
 | Export | Contents |
 | --- | --- |
 | 3MF | One mesh in millimetres with per-triangle base material assignments. Slicers vary in how they import surface colors. Verify filament mapping or paint the surfaces in the slicer. |
-| Project JSON | A small, editable Ambiform project with the design, camera and print check parameters. |
+| Project JSON | A small, editable Ambigram project with the design, camera and print check parameters. |
 | Binary STL | Triangle coordinates intended as millimetres. STL has no unit or color metadata. |
 | OBJ + MTL | ZIP containing millimetre coordinates and material colors. Extract both files into the same folder. |
 | SVG views | ZIP with true-size front and side silhouettes for inspection or flat artwork. Each is a single-color compound path. |
@@ -33,19 +35,23 @@ With Pan off, drag a letter directly on the 3D model. Its paired reading and per
 
 Click a letter to open the floating inspector on the right, or below the preview on small screens. Pull any corner of the selection to resize the pair around its base, from 40% to 180%. In **Edit**, choose a precise scale or independent front and side colors. The inspector shows the position in millimetres and lets you reset that pair. The base fits the edited bounds. Check both readings after moving a letter, especially when two positions share one glyph. Each repeated pair has its own settings. Changing either word clears individual edits and support overrides. Changing the distribution can hide edits for pairs that are no longer in use.
 
-**Base → Rim texture** offers Smooth, Fluted, Dots and Diamonds. The worker subtracts real shapes around the perimeter of any base. Cuts are up to 0.6 mm deep, shallower on thin bases. They leave the contact face intact and skip the span of each rim inscription. Inspect the result in **3D layers** and in the slicer. These features carry through to STL, 3MF and OBJ. Filament, line width and layer height affect how much detail survives.
+Choose a palette under **Words** or edit the colors individually. The palette sets both readings and the base. Per-pair colors stay in place. The post and cut swatches inherit the base color until changed.
+
+**Textures** models physical relief before the final union. Choose Ripple, Pleats or Reeds for the letters and separately for round posts. Select Lines, Across or Grid for shallow cuts across the base top. The top grooves leave space around top inscriptions and stop at 0.2 mm deep to preserve contact with the letters. The underside stays flat unless engraved. **Repeat** sets target spacing from 3 to 10 mm. **Relief** sets a target from 0.15 to 0.65 mm. Each pattern adjusts to fit the available space. Letter relief moves both sides of each stroke together. Verify the silhouettes and small details after applying it.
+
+**Textures → Rim texture** offers Smooth, Fluted, Dots and Diamonds. The worker subtracts real shapes around the perimeter of any base. Cuts are up to 0.65 mm deep, shallower on thin bases. They leave the contact face intact and skip the span of each rim inscription. Inspect the result in **3D layers** and in the slicer. These features carry through to STL, 3MF and OBJ. Filament, line width and layer height affect how much detail survives.
 
 Try the [fluted L♥VE project](examples/Love.ambiform.json) or open its 3MF. It has a 12 mm capsule base with “For you ♥” on the rim.
 
-**Engraving** cuts up to eight labels into the actual base. Enter up to 48 printable ASCII characters or supported symbols per label. Use **Add label** and choose the label in the list or select it on the model. Each has its own face, size, depth and position. Choose **Outer rim**, **Top** or **Bottom**. Use **View surface**, then grab the inscription directly on the base. The moving text appears in blue. The top placement view temporarily hides the letters so you can grab a covered inscription. Orbit or use **Return to 3D** to check the actual cut and its clearance. On the rim the horizontal position follows the perimeter. On flat surfaces the text can rotate. The rotated outline can move up to the bevel with 0.12 mm clearance. Existing projects keep their old positions until a label is dragged. Keep labels clear of one another and check opposite cuts on thin plates. The bottom reads from below. Text shrinks to fit the usable area, so check the fitted height, add base margin or increase thickness if needed. Avoid cutting into anchors on the top face. The preview darkens recessed faces for visibility. They retain the base material in exports.
+**Engraving** cuts up to eight labels into the actual base. Enter up to 48 printable ASCII characters or supported symbols per label. Use **Add label** and choose the label in the list or select it on the model. Each has its own face, size, depth and position. Choose **Outer rim**, **Top** or **Bottom**. Use **View surface**, then grab the inscription directly on the base. The moving text appears in blue. The top placement view temporarily hides the letters so you can grab a covered inscription. Orbit or use **Return to 3D** to check the actual cut and its clearance. On the rim the horizontal position follows the perimeter. On flat surfaces the text can rotate. The rotated outline can move up to the bevel with 0.12 mm clearance. Existing projects keep their old positions until a label is dragged. Keep labels clear of one another and check opposite cuts on thin plates. The bottom reads from below. Text shrinks to fit the usable area, so check the fitted height, add base margin or increase thickness if needed. Avoid cutting into anchors on the top face. The preview darkens inscriptions by default. Choose **Cuts & engraving** for a separate accent in the preview, 3MF and OBJ.
 
 Try [Studio](examples/Studio.ambiform.json) to see two copies of A × B with separate colors, sizes and positions on a signed capsule base. Download the Studio 3MF for a slicer preview.
 
 ## Share or restore a project
 
-Use **Export → Project JSON → Download JSON**. To save a draft even when the mesh cannot be generated, use **Import → Save current project as JSON**. You can attach this file to a support request to reproduce the settings. It contains the project name, words and signature in plain text. Review those before sharing.
+Use **Export → Project JSON → Download JSON**. New files end in `.ambigram.json`. Earlier `.ambiform.json` projects still import. To save a draft even when the mesh cannot be generated, use **Import → Save current project as JSON**. You can attach this file to a support request to reproduce the settings. It contains the project name, words and signature in plain text. Review those before sharing.
 
-Choose **Import** and select a file or drop it in the dialog. Check the preview and click **Open project**. Undo restores the previous project. Opening a file loads the referenced typeface, so a first use of an online font may need internet access. Neither the font file nor the mesh is embedded. Geometry and print checks are recalculated by the current app. Version 1 stores millimetre dimensions, colors, font ID and weight, distribution, per-pair post choices, individual transforms and colors, inscriptions, support sizing and color, rim texture, base margin, layer height, line width, 2D or 3D mode, grid, pan, zoom and view angles in radians. A rotating model opens paused at the captured angle.
+Choose **Import** and select a file or drop it in the dialog. Check the preview and click **Open project**. Undo restores the previous project. Opening a file loads the referenced typeface, so a first use of an online font may need internet access. Neither the font file nor the mesh is embedded. Geometry and print checks are recalculated by the current app. Version 1 stores millimetre dimensions, colors, font ID and weight, distribution, per-pair post choices, individual transforms and colors, inscriptions, support sizing and color, surface textures, repeat, relief, accent color, base margin, layer height, line width, 2D or 3D mode, grid, pan, zoom and view angles in radians. A rotating model opens paused at the captured angle.
 
 Try [ESIS / ELEC](examples/ESIS-ELEC.ambiform.json) in Advent Pro Black. At 0.2 mm layers and a 0.4 mm line width the current scan finds four thin spots across S × L and S × C. The first is on layer 118, 23.5 mm above the bed. The count includes repeated occurrences across layers. Orange on the thin-region map highlights features that the slicer may omit. Changing line width here changes the estimate only. Match your slicer's settings and inspect its extrusion preview. The [Barlow Condensed ExtraBold variant](examples/ESIS-ELEC-Barlow.ambiform.json) uses an included font and clears the four thin spots at those settings. Review overhangs in both designs.
 
@@ -119,9 +125,11 @@ bun test
 bun run check:bun
 ```
 
-For ambigram.joan.engineer, serve the contents of `dist/` at the domain root, including the `editor/` directory and shared `assets/`. After changing a sample or its geometry, run `bun scripts/previews.ts` before building. The small preview meshes are generated from the same shapes as the editor. Only the showcase uses the landscape and gallery assets.
+For ambigram.joan.engineer, serve the contents of `dist/` at the domain root, including the `editor/` directory and shared `assets/`. The public directory contains the sitemap, robots file, social card, llms.txt and Markdown guides. After changing a sample or its geometry, run `bun scripts/previews.ts` before building. The small preview meshes are generated from the same shapes as the editor. Only the showcase uses the landscape and gallery assets.
 
-The complete Bun check includes the pair sweep, web and offline builds, and Chromium tests. Existing npm and CI workflows remain available.
+Run `bun scripts/studio.ts` to regenerate the download archive and render inputs. For the product stills, follow it with `blender -b --factory-startup -t 6 -P scripts/studio.py`. The Cycles scenes use the mesh and surface colors from the editor. Run `node scripts/demo.mjs` with the development server running, Chromium and FFmpeg installed to refresh the walkthrough.
+
+The complete Bun check includes the pair sweep, web and offline builds, and Chromium tests. Existing npm and CI workflows remain available. The offline build also writes an identical copy at the old `standalone/Ambiform.html` path to retain access to browser drafts saved there.
 
 ```sh
 npm ci
@@ -131,7 +139,7 @@ npm run dev
 | Command | Purpose |
 | --- | --- |
 | npm run build | Type-check and create the static web app in dist |
-| npm run offline | Produce standalone/Ambiform.html with fonts, worker, engine and license notices embedded |
+| npm run offline | Produce standalone/Ambigram.html with fonts, worker, engine and license notices embedded |
 | npm test | Run the curated geometry and export suite |
 | npm run test:watch | Re-run tests during development |
 | npm run sweep | Check all 13,986 unordered character/font combinations at 32 mm against known disconnected pairs |

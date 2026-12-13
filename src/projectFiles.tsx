@@ -15,7 +15,7 @@ export function ProjectFiles({ open, save }: { open: (p: Project) => void; save:
     setFile(undefined)
     setError('')
     try {
-      if (f.size > fileLimit) throw Error('Choose an Ambiform JSON file under 128 KB.')
+      if (f.size > fileLimit) throw Error('Choose an Ambigram JSON file under 128 KB.')
       const p = readProject(await f.text())
       if (last.current === job) setFile(p)
     } catch (e) {

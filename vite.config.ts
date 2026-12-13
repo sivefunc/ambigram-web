@@ -1,7 +1,33 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
-import { readFileSync, readdirSync } from 'node:fs'
+import { copyFileSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { tsImport } from 'tsx/esm/api'
+
+// Keep generated downloads out of Git and the standalone editor.
+function galleryDownload(): Plugin {
+  const fileName = 'Ambigram-collection.zip'
+  return {
+    name: 'ambigram-gallery-download',
+    async generateBundle() {
+      const { buildCollection } = await tsImport('./scripts/collection.ts', import.meta.url)
+      this.emitFile({ type: 'asset', fileName, source: await buildCollection() })
+    },
+    configureServer(server) {
+      server.middlewares.use('/' + fileName, async (_req, res, next) => {
+        try {
+          const { buildCollection } = await server.ssrLoadModule('/scripts/collection.ts')
+          const bytes = await buildCollection()
+          res.setHeader('Content-Type', 'application/zip')
+          res.end(bytes)
+        } catch (error) {
+          next(error)
+        }
+      })
+    },
+  }
+}
 
 function notices(): Plugin {
   const packages = [
@@ -27,7 +53,7 @@ function notices(): Plugin {
     if (name.endsWith('LICENSE.txt')) files.push('public/fonts/' + name)
   const text = files.map((file) => file + '\n' + readFileSync(file, 'utf8')).join('\n\n')
   return {
-    name: 'ambiform-notices',
+    name: 'ambigram-notices',
     apply: 'build',
     transformIndexHtml(html) {
       return html.replace(
@@ -47,7 +73,18 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       notices(),
-      ...(offline ? [viteSingleFile({ outputFileName: 'Ambiform.html' })] : []),
+      ...(offline
+        ? [
+            viteSingleFile({ outputFileName: 'Ambigram.html' }),
+            {
+              // Browsers can keep file:// drafts separate for each file path.
+              name: 'legacy-offline-path',
+              writeBundle({ dir }) {
+                if (dir) copyFileSync(join(dir, 'Ambigram.html'), join(dir, 'Ambiform.html'))
+              },
+            } satisfies Plugin,
+          ]
+        : [galleryDownload()]),
     ],
     base: './',
     resolve: {
@@ -61,7 +98,7 @@ export default defineConfig(({ mode }) => {
     build: {
       rolldownOptions: { input: offline ? 'editor/index.html' : ['index.html', 'editor/index.html'] },
       outDir: offline ? 'standalone' : 'dist',
-      copyPublicDir: false,
+      copyPublicDir: !offline,
     },
   }
 })

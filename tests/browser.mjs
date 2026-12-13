@@ -92,8 +92,8 @@ async function verify(url, offline) {
   await click('Help')
   await click('Restore example')
   await ready()
-  assert.equal(await front.inputValue(), 'L♥VE')
-  assert.equal(await side.inputValue(), 'AMOR')
+  assert.equal(await front.inputValue(), 'VIVA')
+  assert.equal(await side.inputValue(), 'VENEZUELA')
   // Keep the historical A/B mesh, layer and exporter assertions on their original profile.
   await page.evaluate(() =>
     localStorage.setItem('ambiform:1', JSON.stringify({ front: 'FORM', side: 'TYPE' })),
@@ -321,7 +321,7 @@ async function verify(url, offline) {
   const filePromise = page.waitForEvent('download')
   await click('Download JSON')
   const file = await filePromise
-  assert.match(file.suggestedFilename(), /\.ambiform\.json$/)
+  assert.match(file.suggestedFilename(), /\.ambigram\.json$/)
   const path = output + (offline ? 'offline' : 'web') + '.ambiform.json'
   await file.saveAs(path)
   const project = JSON.parse(readFileSync(path, 'utf8'))
@@ -581,11 +581,11 @@ async function verify(url, offline) {
   if (!offline) {
     await page.goto(url)
     await page.locator('#flip').waitFor()
-    assert.equal(await page.locator('#front').innerText(), 'L♥VE')
+    assert.equal(await page.locator('#front').innerText(), 'VIVA')
     await page.getByRole('button', { name: 'Next example' }).click()
-    assert.equal(await page.locator('#front').innerText(), 'HOLA')
+    assert.equal(await page.locator('#front').innerText(), 'SUN')
     await click('Previous example')
-    assert.equal(await page.locator('#front').innerText(), 'L♥VE')
+    assert.equal(await page.locator('#front').innerText(), 'VIVA')
     await page.getByRole('button', { name: 'Rotate example' }).click()
     await page.waitForTimeout(1400)
     assert.ok(await page.locator('#fallback').isHidden())
@@ -593,7 +593,7 @@ async function verify(url, offline) {
     await click('Close')
     await page.locator('#edit').click()
     await ready()
-    assert.equal(await front.inputValue(), 'L♥VE')
+    assert.equal(await front.inputValue(), 'VIVA')
     assert.equal((await currentDesign()).supportColor, '#ed3755')
     await page.goto(url)
     await page.locator('#turn').evaluate((el) =>
@@ -602,7 +602,62 @@ async function verify(url, offline) {
         behavior: 'instant',
       }),
     )
-    await page.waitForFunction(() => Math.abs(document.querySelector('#degrees').valueAsNumber - 45) < 2)
+    assert.equal(await page.locator('input[type=range]').count(), 0)
+    await page.waitForFunction(
+      () =>
+        Math.abs(parseFloat(document.querySelector('#turn').style.getPropertyValue('--turn')) - 0.5) <
+        0.03,
+    )
+    await page.waitForFunction(() => document.querySelector('.turntable strong').hidden)
+    await click('Turn the sculpture')
+    assert.equal(await page.locator('#turn').getAttribute('data-reading'), 'front')
+    assert.equal(await page.locator('.portraits a').count(), 3)
+    const canonical = await page.locator('link[rel=canonical]').getAttribute('href')
+    assert.equal(canonical, 'https://ambigram.joan.engineer/')
+    assert.equal(
+      JSON.parse(await page.locator('script[type="application/ld+json"]').textContent()).name,
+      'Ambigram',
+    )
+    for (const [path, content] of [
+      ['llms.txt', '# Ambigram'],
+      ['index.md', 'VENEZUELA'],
+      ['editor/index.md', '3MF'],
+      ['robots.txt', 'sitemap.xml'],
+      ['sitemap.xml', canonical + 'editor/'],
+    ]) {
+      const res = await page.request.get(new URL(path, url).href)
+      assert.ok(res.ok())
+      assert.ok((await res.text()).includes(content), path)
+    }
+    await page.locator('#film').scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => document.querySelector('#film').currentTime > 0)
+    await page.locator('#print').evaluate((el) =>
+      window.scrollTo({
+        top: el.offsetTop + (el.offsetHeight - innerHeight) * 0.42,
+        behavior: 'instant',
+      }),
+    )
+    await page.waitForFunction(() => {
+      const height = document.querySelector('#height')
+      const [layer, total] = (height.textContent.match(/\d+/g) ?? []).map(Number)
+      return !height.hidden && layer > 0 && layer < total
+    })
+    await page.evaluate(() =>
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+    )
+    await page.waitForFunction(() => {
+      const [layer, total] = document.querySelector('#height').textContent.match(/\d+/g).map(Number)
+      return layer === total
+    })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.waitForFunction(() => document.querySelector('#film').paused)
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.reload()
+    await page.locator('.explore').first().click()
+    await click('Turn the sculpture')
+    assert.equal(await page.locator('#turn').getAttribute('data-reading'), 'side')
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375)
+    await page.setViewportSize({ width: 1440, height: 900 })
     await click('Diamonds')
     await page.waitForFunction(() => document.querySelector('.macro strong').hidden)
     await page.locator('#finishLink').click()
@@ -612,6 +667,19 @@ async function verify(url, offline) {
       'true',
     )
     assert.equal(await page.getByLabel('Signature or handle').inputValue(), 'For you ♥')
+    await page.goto(url)
+    await page.locator('.portraits a').first().click()
+    await ready()
+    const letters = page.getByRole('group', { name: 'Letters', exact: true })
+    assert.equal(await letters.getByText('Pleats').getAttribute('aria-pressed'), 'true')
+    await letters.getByText('Ripple').click()
+    await ready()
+    await page.getByLabel('Repeat in mm').fill('5')
+    await page.getByLabel('Repeat in mm').press('Enter')
+    await ready()
+    await click('Daylight')
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['ambiform:example-7:1']).pitch), 5)
+    assert.equal((await currentDesign()).supportColor, '#ed3755')
   }
   await page.close()
   console.log(offline ? 'Offline file passed' : 'Web build passed')
@@ -621,10 +689,10 @@ try {
   if (process.env.URL) await verify(process.env.URL, false)
   else {
     assert.ok(
-      statSync(new URL('../standalone/Ambiform.html', import.meta.url)).size < 2503870,
+      statSync(new URL('../standalone/Ambigram.html', import.meta.url)).size < 2503870,
       'offline file exceeds the previous 20-font bundle',
     )
-    await verify(new URL('../standalone/Ambiform.html', import.meta.url).href, true)
+    await verify(new URL('../standalone/Ambigram.html', import.meta.url).href, true)
     server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
     await verify(server.resolvedUrls.local[0], false)
   }

@@ -42,3 +42,23 @@ assert {bytes(group.GetDisplayColor(i)).hex() for i in materials} == {
     "ff582bff", "3459eaff", "f5f3edff"
 }
 print("Strict 3MF import passed with 3 surface materials.")
+
+# Check the actual ZIP served to visitors with independent readers.
+with ZipFile(dest.parent / "dist" / "Ambigram-collection.zip") as archive:
+    for name in ("LOVE-AMOR", "SUN-SKY", "SOL-LUNA", "VIVA-VENEZUELA"):
+        path = dest / (name + ".3mf")
+        path.write_bytes(archive.read(path.name))
+        model = wrapper.CreateModel()
+        reader = model.QueryReader("3mf")
+        reader.SetStrictModeActive(True)
+        reader.ReadFromFile(str(path))
+        assert reader.GetWarningCount() == 0
+        items = model.GetMeshObjects()
+        assert items.MoveNext()
+        obj = items.GetCurrentMeshObject()
+        assert obj.IsManifoldAndOriented() and obj.IsValid()
+        assert not items.MoveNext()
+        mesh = trimesh.load(path, force="mesh")
+        assert mesh.is_volume and mesh.is_watertight and mesh.is_winding_consistent
+        assert mesh.body_count == 1
+        print(name, len(mesh.faces), "triangles, one watertight solid.")

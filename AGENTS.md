@@ -1,13 +1,13 @@
-# Ambiform contributor guide
+# Ambigram contributor guide
 
-Ambiform is a browser editor for two perpendicular readings of one printable solid. Keep the web and offline versions working from the same source. See [README.md](README.md) for user controls, export formats and print assumptions.
+Ambigram is a browser editor for two perpendicular readings of one printable solid. Keep the web and offline versions working from the same source. See [README.md](README.md) for user controls, export formats and print assumptions.
 
 ## Local development
 
 - Use Bun with `bun install --frozen-lockfile`. Keep Node available for Vite tooling and the Chromium harness. CI also runs `npm ci`, so update both lockfiles when dependencies change.
 - Check whether the project is already listening on port 5173. To start it locally, use `bun run dev --host 127.0.0.1 --port 5173 --strictPort`. Vite stays running to serve the editor. Reuse an existing project server when possible.
 - For a blank page, verify the exact URL and check browser errors. Local storage is separate for `localhost`, `127.0.0.1` and the offline file. Test migrations in a separate browser context. Preserve the user's saved design.
-- Edit source files in `src/`. Generate `dist/` and `standalone/Ambiform.html` through the build scripts.
+- Edit source files in `src/`. Generate `dist/` and `standalone/Ambigram.html` through the build scripts.
 
 ## Where to make changes
 

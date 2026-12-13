@@ -1,0 +1,13 @@
+# Ambigram
+
+> Design a 3D sculpture that reads as two different words from viewpoints 90 degrees apart. The browser editor shows both projections and exports printable models.
+
+## Guides
+
+- [Overview and examples](https://ambigram.joan.engineer/index.md) explains the two readings, printable textures and studio examples.
+- [Editor guide](https://ambigram.joan.engineer/editor/index.md) covers controls, project files, limits and print checks.
+
+## Application
+
+- [Showcase](https://ambigram.joan.engineer/) includes a rotating VIVA / VENEZUELA example and an editor walkthrough.
+- [3D ambigram editor](https://ambigram.joan.engineer/editor/) opens the current local draft or a fresh design.

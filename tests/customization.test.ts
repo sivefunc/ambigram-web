@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { buildCollection } from '../scripts/collection'
 import assert from 'node:assert/strict'
 import { strFromU8, unzipSync } from 'fflate'
 import Module from 'manifold-3d'
@@ -9,7 +10,7 @@ import { islandAnchor } from '../src/supports'
 import { autoDiameter, blankMark, clean, geometry, plainLetter, type Design } from '../src/model'
 import { readProject, projectJSON, defaults } from '../src/project'
 import { paint } from '../src/paint'
-import { examples } from '../src/samples'
+import { collection, examples } from '../src/samples'
 import { encode } from '../src/export'
 import { clampLabel } from '../src/placement'
 import { cleanLabel, symbols } from '../src/symbols'
@@ -17,6 +18,18 @@ const lib = await Module()
 lib.setup()
 const base = defaults.design
 const font = testFont(base.font)
+test('downloaded projects reopen the studio designs with their 3MF colors', async () => {
+  const files = unzipSync(await buildCollection())
+  for (const design of [...collection, base]) {
+    const name = design.front.replace('♥', 'O') + '-' + design.side
+    assert.deepEqual(readProject(strFromU8(files[name + '.ambigram.json'])).design, design)
+    const model = strFromU8(unzipSync(files[name + '.3mf'])['3D/3dmodel.model'])
+    assert.ok(model.includes('<mesh>'))
+    for (const color of [...design.colors, design.accentColor, design.supportColor]) {
+      if (color) assert.ok(model.includes(color.toUpperCase()), name + ' missing ' + color)
+    }
+  }
+})
 test('printable emoji occupy one position with any font and stay in the shared file', () => {
   assert.equal(clean('i❤️u ⭐🌙'), 'I♥U ★☾')
   assert.equal(cleanLabel('Hello 💜🌸🔶'), 'Hello ♥✿◆')
@@ -29,21 +42,24 @@ test('printable emoji occupy one position with any font and stay in the shared f
     assert.deepEqual(readProject(projectJSON({ ...defaults, design })).design, design)
   }
 })
-test('new projects and all gallery finishes have no unsupported starts or thin regions at the default profile', () => {
-  for (const d of [base, ...examples]) {
-    const m = build(lib, testFont(d.font), d, (solid) => {
-      try {
-        const r = scanLayers(solid, 0.2, 0.4)
-        assert.equal(r.unsupported, 0)
-        assert.equal(r.thin, 0)
-      } finally {
-        solid.delete()
-      }
-    })
-    assert.equal(m.parts, 1)
-    assert.equal(m.floating, 0)
-  }
-})
+for (const [i, d] of examples.entries()) {
+  test(
+    'Gallery ' + i + ' ' + d.front + ' has no unsupported starts or thin regions at the default profile',
+    () => {
+      const m = build(lib, testFont(d.font), d, (solid) => {
+        try {
+          const r = scanLayers(solid, 0.2, 0.4)
+          assert.equal(r.unsupported, 0)
+          assert.equal(r.thin, 0)
+        } finally {
+          solid.delete()
+        }
+      })
+      assert.equal(m.parts, 1)
+      assert.equal(m.floating, 0)
+    },
+  )
+}
 test('zero lift seats the S with one internal post and no pedestal, removing an unsupported start', () => {
   const d: Design = {
     ...base,
@@ -83,6 +99,7 @@ test('adaptive diameter follows scaled pair height and retains manual sizes', ()
   assert.equal(autoDiameter(108), 5)
   const d = {
     ...base,
+    height: 32,
     front: 'AA',
     side: 'BB',
     lift: 3,
@@ -174,4 +191,64 @@ test('rim textures remove real volume while preserving bed contact and wrapped i
       projectJSON({ ...defaults, design: { ...base, texture: 'invalid' as Design['texture'] } }),
     ),
   )
+})
+
+test('repeat and relief change real surfaces, while accent colors reuse the same mesh', () => {
+  const d: Design = {
+    ...base,
+    front: 'A',
+    side: 'B',
+    lift: 3,
+    postTexture: 'reeds',
+    letterTexture: 'ripple',
+    texture: 'fluted',
+    topTexture: 'grid',
+    pitch: 4,
+    relief: 0.5,
+    supportColor: '#22aacc',
+    accentColor: '#334455',
+    engraving: { ...blankMark, text: 'Hi', surface: 'top', rotation: 25, size: 2, x: 62, free: true },
+  }
+  const m = build(lib, font, d)
+  const { materials, colors, names } = paint(m, d)
+  const accent = names.indexOf('Inlay')
+  assert.equal(m.parts, 1)
+  assert.ok(m.accents.length > m.recesses.length)
+  assert.equal(colors[accent], d.accentColor)
+  for (const [a, b] of m.accents) {
+    assert.ok(materials.slice(a, b).every((i) => i === accent))
+    assert.ok(m.materials.slice(a, b).every((i) => i === 2))
+  }
+  assert.equal(m.marks.length, 1)
+  assert.ok(m.facePosts.some(Boolean))
+  assert.deepEqual(geometry(d), geometry({ ...d, accentColor: '#aaaaaa' }))
+  assert.match(
+    strFromU8(unzipSync(encode('3mf', m, d))['3D/3dmodel.model']),
+    /Inlay" displaycolor="#334455"/,
+  )
+  assert.deepEqual(readProject(projectJSON({ ...defaults, design: d })).design, d)
+  for (const change of [
+    { pitch: 6 },
+    { relief: 0.2 },
+    { postTexture: 'smooth' },
+    { topTexture: 'smooth' },
+    { letterTexture: 'smooth' },
+    { letterTexture: 'reeds', pitch: 3, relief: 0.65 },
+  ] as const) {
+    const altered = build(lib, font, { ...d, ...change })
+    assert.equal(altered.parts, 1)
+    assert.notEqual(altered.volume, m.volume)
+  }
+  for (const bad of [
+    { pitch: 0 },
+    { relief: 1 },
+    { letterTexture: 'dots' },
+    { accentColor: 'red' },
+    { postTexture: 'x' },
+    { topTexture: 'x' },
+  ]) {
+    assert.throws(() =>
+      readProject(JSON.stringify({ ...JSON.parse(projectJSON(defaults)), design: { ...d, ...bad } })),
+    )
+  }
 })

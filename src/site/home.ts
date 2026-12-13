@@ -1,3 +1,4 @@
+import { reduced as motion, story, walkthrough } from './story'
 import { textures } from '../model'
 import { featured, samples, finishes } from '../samples'
 const get = (id: string) => document.getElementById(id)!
@@ -21,8 +22,10 @@ async function load(index: number) {
     get(id).textContent = i ? design.side : design.front
     get(id).style.color = design.colors[i]
   }
-  get('edit').setAttribute('href', '/editor/?example=' + current)
-  flip(false)
+  get('edit').setAttribute('href', '/editor/?example=' + (current === featured ? 'viva' : current))
+  side = false
+  get('fallback').textContent = design.front
+  get('fallback').style.color = design.colors[0]
   try {
     const [module, bytes] = await Promise.all([import('./preview'), asset(current)])
     if (samples[current] !== design) return
@@ -31,7 +34,10 @@ async function load(index: number) {
     })
     preview.display(bytes, design.colors)
     get('fallback').hidden = true
+    canvas.hidden = false
   } catch {
+    if (samples[current] !== design) return
+    canvas.hidden = true
     get('fallback').hidden = false
   }
 }
@@ -39,15 +45,6 @@ get('flip').onclick = () => flip(!side)
 get('prev').onclick = () => load(current - 1)
 get('next').onclick = () => load(current + 1)
 load(featured)
-
-const reveal = new IntersectionObserver((entries) => {
-  for (const entry of entries)
-    if (entry.isIntersecting) {
-      entry.target.classList.add('entered')
-      reveal.unobserve(entry.target)
-    }
-})
-document.querySelectorAll('.reveal').forEach((element) => reveal.observe(element))
 
 function nearby(id: string, run: () => void) {
   const observer = new IntersectionObserver(
@@ -66,60 +63,59 @@ async function asset(index: number) {
   if (!response.ok) throw Error('Preview unavailable')
   return response.arrayBuffer()
 }
-const range = get('degrees') as HTMLInputElement
 const reader = get('turn')
 const word = reader.querySelector('strong')!
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
-if (motion.matches || innerHeight <= 630)
-  reader.querySelector('p')!.textContent =
-    'Four letters from the front. Six from the side. Drag to see how HOLA becomes MEXICO in a quarter turn.'
 let rotation: typeof preview
+let progress = 0
 function position(value: number) {
-  range.value = String(value)
-  word.textContent = value < 45 ? 'HOLA' : 'MEXICO'
+  progress = value
+  const side = value >= 0.5
+  word.textContent = side ? 'VENEZUELA' : 'VIVA'
+  reader.style.setProperty('--turn', String(value))
+  reader.dataset.reading = side ? 'side' : 'front'
+  get('otherWord').textContent = side ? 'See VIVA' : 'See VENEZUELA'
 }
-function choose(side: boolean) {
-  position(side ? 90 : 0)
-  rotation?.turn(side)
+get('turnButton').onclick = () => {
+  const next = progress < 0.5
+  position(Number(next))
+  rotation?.turn(next)
 }
-get('hola').onclick = () => choose(false)
-get('mexico').onclick = () => choose(true)
-range.oninput = () => {
-  position(range.valueAsNumber)
-  rotation?.scrub(range.valueAsNumber / 90)
+position(0)
+let assembly: typeof preview,
+  built = 0
+function build(value: number) {
+  built = value
+  if (!assembly) return
+  const [layer, total] = assembly.build(value)
+  const caption = 'Layer ' + layer + ' / ' + total + ' · 0.2 mm'
+  if (get('height').textContent !== caption) get('height').textContent = caption
 }
-let scheduled = false
-function scrollFrame() {
-  scheduled = false
-  if (motion.matches || window.innerHeight <= 630) return
-  const { top, height } = reader.getBoundingClientRect()
-  if (top > window.innerHeight || top + height < 0) return
-  const progress = Math.min(1, Math.max(0, -top / Math.max(1, height - window.innerHeight)))
-  const degrees = Math.round(progress * 90)
-  if (degrees !== range.valueAsNumber) {
-    position(degrees)
-    rotation?.scrub(progress)
-  }
-}
-function schedule() {
-  if (!scheduled) {
-    scheduled = true
-    requestAnimationFrame(scrollFrame)
-  }
-}
-nearby('turn', async () => {
-  window.addEventListener('scroll', schedule, { passive: true })
-  window.addEventListener('resize', schedule)
-  schedule()
+nearby('print', async () => {
   try {
-    const [module, bytes] = await Promise.all([import('./preview'), asset(2)])
+    const [module, bytes] = await Promise.all([import('./preview'), asset(1)])
+    assembly = module.createPreview(get('build') as HTMLCanvasElement, () => {}, 'print')
+    assembly.display(bytes, samples[1].colors)
+    build(built)
+    get('height').hidden = false
+  } catch {
+    get('build').hidden = true
+  }
+})
+story((value) => {
+  position(value)
+  rotation?.scrub(value)
+}, build)
+walkthrough()
+nearby('turn', async () => {
+  try {
+    const [module, bytes] = await Promise.all([import('./preview'), asset(featured)])
     rotation = module.createPreview(
       get('rotation') as HTMLCanvasElement,
-      (side) => position(side ? 90 : 0),
+      (side) => position(Number(side)),
       'reader',
     )
-    rotation.display(bytes, samples[2].colors)
-    rotation.scrub(range.valueAsNumber / 90)
+    rotation.display(bytes, samples[featured].colors)
+    rotation.scrub(progress)
     word.hidden = true
   } catch {
     word.hidden = false

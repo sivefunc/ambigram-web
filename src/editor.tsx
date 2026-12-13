@@ -22,6 +22,8 @@ import {
   withLabels,
   maxLabels,
   textures,
+  ridges,
+  grooves,
   baseTypes,
   plainLetter,
   blankMark,
@@ -163,6 +165,14 @@ const palette = [
   '#f5f3ed',
   '#ffffff',
 ]
+const schemes: Record<string, Colors> = {
+  Valley: ['#d84632', '#14634f', '#fff0d6'],
+  Guacamaya: ['#f3bf27', '#153fad', '#cf2a41'],
+  'Rose milk': ['#ca2142', '#f58a85', '#ffd8bd'],
+  Daylight: ['#ffc326', '#193784', '#e9effb'],
+  Amethyst: ['#fff1c8', '#6834ab', '#bb97e0'],
+  'Midnight mint': ['#4ce3ae', '#478dfb', '#192539'],
+}
 function Swatch({
   label,
   value,
@@ -650,6 +660,92 @@ function Engrave({
   )
 }
 
+function SurfaceFinishes({ d, edit }: { d: Design; edit: Change }) {
+  const base = d.base !== 'none'
+  const active =
+    (d.letterTexture && d.letterTexture !== 'smooth') ||
+    (d.supports && d.postTexture && d.postTexture !== 'smooth') ||
+    (base && ((d.texture && d.texture !== 'smooth') || (d.topTexture && d.topTexture !== 'smooth')))
+  function row(
+    field: 'texture' | 'topTexture' | 'postTexture' | 'letterTexture',
+    label: string,
+    options: Record<string, string>,
+  ) {
+    return (
+      <div className="finish">
+        <div>{label}</div>
+        <div role="group" aria-label={label}>
+          {Object.entries(options).map(([v, text]) => (
+            <button
+              key={v}
+              aria-pressed={(d[field] ?? 'smooth') === v}
+              onClick={() => edit({ [field]: v })}
+            >
+              <span className={v} />
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <section className="surfaceFinishes">
+      <h2>
+        <Layers />
+        Textures
+      </h2>
+      {row('letterTexture', 'Letters', ridges)}
+      {base && row('topTexture', 'Base top', grooves)}
+      {base && row('texture', 'Rim texture', textures)}
+      {d.supports && row('postTexture', 'Round posts', ridges)}
+      {active && (
+        <>
+          <div className="dimensions">
+            <Slider
+              label="Repeat"
+              min={3}
+              max={10}
+              step={0.2}
+              value={d.pitch ?? 3.6}
+              change={(pitch) => edit({ pitch }, 'pitch')}
+            />
+            <Slider
+              label="Relief"
+              min={0.15}
+              max={0.65}
+              step={0.05}
+              value={d.relief ?? 0.6}
+              change={(relief) => edit({ relief }, 'relief')}
+            />
+          </div>
+          <p className="anchorInfo">
+            Repeat sets the distance between details. Relief sets their depth, limited to 0.2 mm on top
+            and adjusted to fit small surfaces. Check both readings.
+          </p>
+        </>
+      )}
+      {base && (
+        <div className="line supportStyle">
+          Cuts &amp; engraving
+          <div className="line supportLink">
+            {d.accentColor && (
+              <button className="textAction" onClick={() => edit({ accentColor: undefined })}>
+                Match base
+              </button>
+            )}
+            <Swatch
+              label="Cut color"
+              value={d.accentColor ?? d.colors[2]}
+              change={(accentColor) => edit({ accentColor }, 'accentColor')}
+            />
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function Editor({
   d,
   edit,
@@ -732,6 +828,21 @@ export function Editor({
             <span>{fontName(d.font)}</span>
             <ChevronDown size={16} />
           </button>
+        </div>
+        <div className="themes" role="group" aria-label="Color palettes">
+          {Object.entries(schemes).map(([name, colors]) => (
+            <button
+              key={name}
+              title={name}
+              aria-label={name}
+              aria-pressed={colors.every((c, i) => d.colors[i] === c)}
+              onClick={() => edit({ colors })}
+            >
+              {colors.map((c) => (
+                <i key={c} style={{ background: c }} />
+              ))}
+            </button>
+          ))}
         </div>
       </section>
       <section>
@@ -901,31 +1012,9 @@ export function Editor({
             change={(padding) => edit({ padding }, 'padding')}
           />
         )}
-        {d.base !== 'none' && (
-          <div className="finish">
-            <div>Rim texture</div>
-            <div role="group" aria-label="Rim texture">
-              {(Object.keys(textures) as (keyof typeof textures)[]).map((texture) => (
-                <button
-                  key={texture}
-                  aria-pressed={(d.texture ?? 'smooth') === texture}
-                  onClick={() => edit({ texture })}
-                >
-                  <span className={texture} />
-                  {textures[texture]}
-                </button>
-              ))}
-            </div>
-            {d.texture && d.texture !== 'smooth' && (
-              <p className="anchorInfo">
-                Cut into the base up to {Math.min(0.6, d.thickness * 0.15).toFixed(2)} mm deep. Rim
-                labels keep a smooth border.
-              </p>
-            )}
-          </div>
-        )}
         {d.base !== 'none' && <div className="line baseColor">Base color {swatch(2)}</div>}
       </section>
+      <SurfaceFinishes d={d} edit={edit} />
       {d.base !== 'none' && (
         <Engrave
           labelIndex={labelIndex}

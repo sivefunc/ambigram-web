@@ -4,10 +4,68 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
-    <title>Ambiform — Ambigram Studio</title>
+    <title>3D Ambigram Editor | Design and Export STL &amp; 3MF</title>
+    <meta
+      name="description"
+      content="Enter two words, adjust their font, spacing, colors and textures, inspect print layers, then export your 3D ambigram as STL, 3MF, OBJ or SVG."
+    />
+    <link rel="canonical" href="https://ambigram.joan.engineer/editor/" />
+    <link rel="alternate" type="text/markdown" href="https://ambigram.joan.engineer/editor/index.md" />
+    <link rel="describedby" href="https://ambigram.joan.engineer/llms.txt" type="text/plain" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ambigram" />
+    <meta property="og:title" content="3D Ambigram Editor | Design and Export STL &amp; 3MF" />
+    <meta
+      property="og:description"
+      content="Enter two words, adjust their font, spacing, colors and textures, inspect print layers, then export your 3D ambigram as STL, 3MF, OBJ or SVG."
+    />
+    <meta property="og:url" content="https://ambigram.joan.engineer/editor/" />
+    <meta property="og:image" content="https://ambigram.joan.engineer/share.jpg" />
+    <meta
+      property="og:image:alt"
+      content="VIVA in coral and green on a cream base, with VENEZUELA visible from the side"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://ambigram.joan.engineer/share.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "@id": "https://ambigram.joan.engineer/editor/#app",
+        "url": "https://ambigram.joan.engineer/editor/",
+        "name": "Ambigram",
+        "description": "Enter two words, adjust their font, spacing, colors and textures, inspect print layers, then export your 3D ambigram as STL, 3MF, OBJ or SVG.",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "JavaScript. WebGL 2 for interactive 3D.",
+        "image": "https://ambigram.joan.engineer/share.jpg",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Two-word 3D ambigram generator",
+          "Front and side projections",
+          "Adjustable geometry textures and engraving",
+          "3MF, STL, OBJ, SVG and JSON export"
+        ]
+      }
+    </script>
   </head>
   <body style="margin: 0">
-    <div id="root"></div>
+    <div id="root">
+      <noscript
+        ><h1>3D Ambigram Editor</h1>
+        <p>
+          Enable JavaScript to design a two-word sculpture and export STL or 3MF.
+          <a href="/">Browse the examples</a>
+        </p></noscript
+      >
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

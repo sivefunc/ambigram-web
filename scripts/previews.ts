@@ -2,12 +2,12 @@
 import { writeFileSync, readFileSync } from 'node:fs'
 import Module from 'manifold-3d'
 import { parse } from 'opentype.js'
-import { examples, samples } from '../src/samples'
+import { finishes, samples } from '../src/samples'
 import { build } from '../src/geometry'
 import { paint } from '../src/paint'
 const lib = await Module()
 lib.setup()
-for (const [i, d] of examples.entries()) {
+for (const [i, d] of [...samples, ...finishes].entries()) {
   const m = build(lib, parse(Uint8Array.from(readFileSync('src/fonts/' + d.font + '.woff')).buffer), d)
   const { materials, colors } = paint(m, d)
   // Align the macro shot head-on with the front of the inscription.

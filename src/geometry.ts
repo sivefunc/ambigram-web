@@ -3,7 +3,7 @@ import type { Font } from 'opentype.js'
 import { glyphReader, layout, type Letter } from './layout'
 import { attachmentPoints, branchSupports, islandAnchor } from './supports'
 import { inspectMesh } from './print'
-import { textureRim } from './texture'
+import { textureRim, textureTop, letterPrism, postShaft } from './texture'
 import { engrave } from './engraving'
 import type { Components } from './sections'
 import { distribute, pedestal } from './distribution'
@@ -64,6 +64,7 @@ export function build(
     const solids: Manifold[] = []
     const components: Components = { letters: [], posts: [] }
     const previews: Omit<NonNullable<Model['mark']>, 'center'>[] = []
+    const accentIds = new Set<number>()
     const cuts = new Map<number, number>()
     const supportIds = new Map<number, number>()
     const owners = new Map<number, number>()
@@ -73,8 +74,10 @@ export function build(
       if (!sections.has(g.char)) sections.set(g.char, keep(C.evenOdd(g.contours)))
       return sections.get(g.char)!
     }
-    function prism(g: Letter, depth: number, axis: number) {
-      const ext = keep(section(g).extrude(depth + 2, 0, 0, [1, 1], true))
+    function prism(g: Letter, depth: number, axis: number, scale: number) {
+      const ext = scale
+        ? letterPrism(section(g), depth + 2, p, scale, keep)
+        : keep(section(g).extrude(depth + 2, 0, 0, 1, true))
       const face = keep(ext.rotate(90, 0, axis * 90))
       const tagged = keep(face.asOriginal())
       // The opposing extrusion cuts the visible face of this view.
@@ -85,12 +88,12 @@ export function build(
       string,
       { joint: Manifold; pieces: Manifold[]; islands: number; ids: number[] }
     >()
-    function intersection(a: Letter, b: Letter) {
-      const key = a.center + ':' + b.center
+    function intersection(a: Letter, b: Letter, scale = 0) {
+      const key = a.center + ':' + b.center + ':' + scale
       const cached = joints.get(key)
       if (cached) return cached
-      const u = prism(a, b.width, 0),
-        v = prism(b, a.width, 1)
+      const u = prism(a, b.width, 0, scale),
+        v = prism(b, a.width, 1, scale)
       const joint = keep(u.intersect(v))
       const pieces = joint.decompose().map(keep)
       const islands = joint.isEmpty()
@@ -173,6 +176,11 @@ export function build(
           }
         }
       }
+      if (p.topTexture && p.topTexture !== 'smooth') {
+        const top = textureTop(lib, surface, ring(0, bevel), p, rx, ry, previews, keep)
+        surface = top.plate
+        accentIds.add(top.id)
+      }
       if (p.texture && p.texture !== 'smooth') {
         surface = textureRim(
           lib,
@@ -180,6 +188,8 @@ export function build(
           ring(0, 0),
           t,
           p.texture,
+          p,
+          accentIds,
           previews.filter((m) => labels[m.index].surface === 'rim'),
           keep,
         )
@@ -188,9 +198,12 @@ export function build(
       solids.push(components.base)
     }
     for (const [index, [a, b]] of cells.entries()) {
-      const raw = intersection(...original[index])
-      for (const id of raw.ids) owners.set(id, index + 1)
       const scale = (p.letters[matches[index].id]?.scale ?? 100) / 100
+      const raw = intersection(
+        ...original[index],
+        p.letterTexture && p.letterTexture !== 'smooth' ? scale : 0,
+      )
+      for (const id of raw.ids) owners.set(id, index + 1)
       const joint = scale === 1 ? raw.joint : keep(raw.joint.scale(scale))
       const pieces = scale === 1 ? raw.pieces : joint.decompose().map(keep)
       if (joint.isEmpty()) throw Error('Could not intersect ' + a.char + ' and ' + b.char)
@@ -247,7 +260,7 @@ export function build(
           const start = Math.max(0, seat === undefined ? contact - 0.25 : bottom + seat)
           const end = bottom + (top ?? z + Math.min(0.6, radius))
           if (end <= start || (lift === 0 && bottom + z < t - 0.01)) continue
-          const post = keep(M.cylinder(end - start, radius, undefined, 24))
+          const post = postShaft(lib, end - start, radius, p, keep)
           addSupport(
             keep(post.translate(a.center + px, b.center + py, start)),
             from === undefined ? 'Foot' : 'Branch',
@@ -271,6 +284,7 @@ export function build(
     const materials = new Uint8Array(mesh.triVerts.length / 3)
     const facePosts = new Uint16Array(materials.length)
     const facePairs = new Uint8Array(materials.length)
+    const accents: Model['accents'] = []
     const recesses: Model['recesses'] = []
     mesh.runOriginalID.forEach((id, i) => {
       const start = mesh.runIndex[i] / 3,
@@ -278,6 +292,7 @@ export function build(
       materials.fill(sources.get(id) ?? 2, start, end)
       facePosts.fill(supportIds.get(id) ?? 0, start, end)
       facePairs.fill(owners.get(id) ?? 0, start, end)
+      if (accentIds.has(id) || cuts.has(id)) accents.push([start, end])
       if (cuts.has(id)) recesses.push([start, end, cuts.get(id)!])
     })
     const bounds = solid.boundingBox()
@@ -306,6 +321,7 @@ export function build(
       center: [x - (bbox.max[0] + bbox.min[0]) / 2, y - (bbox.max[1] + bbox.min[1]) / 2],
     }))
     return {
+      accents,
       facePosts,
       marks,
       mark: marks[0],

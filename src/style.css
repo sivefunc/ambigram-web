@@ -2392,3 +2392,62 @@ aside .number:focus-within {
   background: conic-gradient(from 45deg, #efe4d0 25%, #c6af8a 0 50%, #efe4d0 0 75%, #c6af8a 0)
     center/10px 10px;
 }
+.themes {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  gap: 7px;
+}
+.themes button {
+  display: flex;
+  flex: 1;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid #dfe4ea;
+  align-items: stretch;
+  height: 29px;
+  overflow: hidden;
+  transition: transform 0.16s;
+}
+.themes button:hover {
+  transform: translateY(-2px);
+}
+.themes button[aria-pressed='true'] {
+  border-color: #143c31;
+  box-shadow: 0 0 0 0.5px #143c31;
+}
+.themes i {
+  flex: 1;
+}
+.themes i:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.themes i:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.finish .pleats {
+  background: repeating-linear-gradient(90deg, #fbeed3 0 5px, #baa78a 5px 9px);
+}
+.finish .ripple {
+  background: repeating-linear-gradient(90deg, #fff1d2, #c5a881 7px, #fff1d2 14px);
+}
+.finish .reeds {
+  background: repeating-linear-gradient(90deg, #e7d4b8, #fff4dd 3px, #af9676 6px, #e7d4b8 7px);
+}
+.finish .along,
+.finish .grid,
+.finish .across {
+  background-color: #f5e6d0;
+  background-image: repeating-linear-gradient(0deg, #beaa8a 0 1px, transparent 1px 5px);
+}
+.finish .across {
+  background-image: repeating-linear-gradient(90deg, #beaa8a 0 1px, transparent 1px 5px);
+}
+.finish .grid {
+  background-image:
+    linear-gradient(#beaa8a 1px, transparent 1px), linear-gradient(90deg, #beaa8a 1px, transparent 1px);
+  background-size: 6px 6px;
+}
+.surfaceFinishes .supportStyle {
+  margin-top: 16px;
+}

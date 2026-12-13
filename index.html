@@ -4,21 +4,76 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#c5e1ec" />
-    <title>Ambiform · Two words, one sculpture</title>
+    <title>Ambigram | 3D Ambigram Generator for 3D Printing</title>
     <meta
       name="description"
-      content="Turn two words into a 3D ambigram. Rotate the model, personalize its base, and export your design for 3D printing."
+      content="Create a 3D ambigram from two words. Rotate the sculpture, customize its letters and base, then export an STL or 3MF for 3D printing."
     />
     <link rel="canonical" href="https://ambigram.joan.engineer/" />
+    <link rel="alternate" type="text/markdown" href="https://ambigram.joan.engineer/index.md" />
+    <link rel="describedby" href="https://ambigram.joan.engineer/llms.txt" type="text/plain" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ambigram" />
+    <meta property="og:title" content="Ambigram | 3D Ambigram Generator for 3D Printing" />
+    <meta
+      property="og:description"
+      content="Create a 3D ambigram from two words. Rotate the sculpture, customize its letters and base, then export an STL or 3MF for 3D printing."
+    />
+    <meta property="og:url" content="https://ambigram.joan.engineer/" />
+    <meta property="og:image" content="https://ambigram.joan.engineer/share.jpg" />
+    <meta
+      property="og:image:alt"
+      content="VIVA in coral and green on a cream base, with VENEZUELA visible from the side"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://ambigram.joan.engineer/share.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "url": "https://ambigram.joan.engineer/",
+        "name": "Ambigram",
+        "description": "Create a 3D ambigram from two words. Rotate the sculpture, customize its letters and base, then export an STL or 3MF for 3D printing.",
+        "image": "https://ambigram.joan.engineer/share.jpg",
+        "mainEntity": {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "@id": "https://ambigram.joan.engineer/editor/#app",
+          "url": "https://ambigram.joan.engineer/editor/",
+          "name": "Ambigram",
+          "description": "Create a 3D ambigram from two words. Rotate the sculpture, customize its letters and base, then export an STL or 3MF for 3D printing.",
+          "applicationCategory": "DesignApplication",
+          "operatingSystem": "Any",
+          "browserRequirements": "JavaScript. WebGL 2 for interactive 3D.",
+          "image": "https://ambigram.joan.engineer/share.jpg",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "featureList": [
+            "Two-word 3D ambigram generator",
+            "Front and side projections",
+            "Adjustable geometry textures and engraving",
+            "3MF, STL, OBJ, SVG and JSON export"
+          ]
+        }
+      }
+    </script>
     <link rel="icon" href="/src/mark.svg" />
     <link rel="stylesheet" href="/src/site/home.css" />
   </head>
   <body>
     <div class="hero" id="top">
+      <div class="scenery"></div>
       <header>
-        <a class="brand" href="/"><img src="/src/mark.svg" alt="" width="34" height="34" />Ambiform</a>
+        <a class="brand" href="/"><img src="/src/mark.svg" alt="" width="34" height="34" />Ambigram</a>
         <nav>
-          <a class="explore" href="#turn">Explore ↓</a>
+          <a class="explore" href="#turn">Explore ↓</a
+          ><a class="explore studioLink" href="#studio">Gallery</a>
           <button id="guide">How it works</button
           ><a href="/editor/">Open editor <span aria-hidden="true">↗</span></a>
         </nav>
@@ -26,7 +81,7 @@
       <div class="intro">
         <section>
           <h1>Two words, <em>one sculpture.</em></h1>
-          <p>Design a 3D ambigram that reads differently from each side.</p>
+          <p>Create a 3D ambigram, turn it in your browser and export it for printing.</p>
           <a class="start" href="/editor/"
             >Start designing
             <svg
@@ -54,12 +109,12 @@
             <span id="front"></span
             ><svg viewBox="0 0 24 24">
               <path d="M4 9a9 9 0 0 1 16-2l1 2m0-5v5h-5m4 6a9 9 0 0 1-16 2l-1-2m0 5v-5h5" /></svg
-            ><span id="side"></span>
+            ><span id="side">VENEZUELA</span>
           </button>
           <button id="next" aria-label="Next example">
             <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
           </button>
-          <a id="edit" href="/editor/?example=1">Edit example <span aria-hidden="true">↗</span></a>
+          <a id="edit" href="/editor/?example=viva">Edit example <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </div>
@@ -67,38 +122,97 @@
       <article id="turn">
         <div class="reader">
           <div class="prose reveal">
-            <small>01 &nbsp; / &nbsp; The shape</small>
-            <h2>One little <em>turn.</em></h2>
+            <small>01 &nbsp; / &nbsp; A quarter turn</small>
+            <h2 lang="es"><span>Viva</span> <em>Venezuela.</em></h2>
             <p>
-              Four letters from the front. Six from the side. Scroll or drag to see how HOLA becomes
-              MEXICO in a quarter turn.
+              Four letters from the front. Nine from the side. Turn the sculpture to see how the two
+              words share the same strokes.
             </p>
-            <a class="textLink" href="/editor/?example=2"
+            <a class="textLink" href="/editor/?example=viva"
               >Edit these words <span aria-hidden="true">↗</span></a
             >
           </div>
           <div class="demo">
             <div class="turntable">
-              <canvas id="rotation" aria-label="Rotate HOLA to read MEXICO"></canvas>
-              <strong class="backup">HOLA</strong>
+              <canvas id="rotation" aria-label="Drag to rotate VIVA into VENEZUELA"></canvas>
+              <strong class="backup">VIVA</strong>
             </div>
-            <div class="dial">
-              <button id="hola">HOLA</button
-              ><input
-                id="degrees"
-                type="range"
-                min="0"
-                max="90"
-                value="0"
-                aria-label="Rotation angle in degrees"
-              /><button id="mexico">MEXICO</button>
-            </div>
+            <button type="button" class="turnButton" id="turnButton" aria-label="Turn the sculpture">
+              <svg
+                width="26"
+                height="22"
+                viewBox="0 0 28 22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M15 17c7 0 12-3 12-6S21 5 14 5 1 8 1 11c0 2 2 3 5 4M18 13l-4 4 4 4" />
+              </svg>
+              <span id="otherWord">See VENEZUELA</span>
+            </button>
           </div>
         </div>
       </article>
+      <article id="studio">
+        <div class="prose reveal">
+          <small>02 &nbsp; / &nbsp; Studio collection</small>
+          <h2>A pair for <em>every mood.</em></h2>
+          <p>
+            Pick a design to make it yours. Each studio render uses the same 3D model you can edit and
+            export.
+          </p>
+        </div>
+        <div class="portraits">
+          <a href="/editor/?example=7">
+            <div>
+              <img
+                loading="lazy"
+                src="/src/site/studio-0.webp"
+                width="1200"
+                height="1230"
+                alt="Coral L♥VE with pleated letters and a fluted base engraved Para ti"
+              />
+            </div>
+            <h3>L♥VE <i>/</i> AMOR <span>↗</span></h3>
+            <p>Pleated letters · Fluted rim</p>
+          </a>
+          <a href="/editor/?example=8">
+            <div>
+              <img
+                loading="lazy"
+                src="/src/site/studio-1.webp"
+                width="1200"
+                height="1230"
+                alt="Yellow SUN with rippled surfaces, a blue side and a lined base"
+              />
+            </div>
+            <h3>SUN <i>/</i> SKY <span>↗</span></h3>
+            <p>Rippled letters · Inlaid lines</p>
+          </a>
+          <a href="/editor/?example=9">
+            <div>
+              <img
+                loading="lazy"
+                src="/src/site/studio-2.webp"
+                width="1200"
+                height="1230"
+                alt="Violet LUNA on gold reeded posts above a lilac diamond-cut plinth"
+              />
+            </div>
+            <h3>SOL <i>/</i> LUNA <span>↗</span></h3>
+            <p>Reeded posts · Diamond rim</p>
+          </a>
+        </div>
+        <a class="textLink pack" href="/Ambigram-collection.zip" download
+          >Download all four designs <span aria-hidden="true">↓</span></a
+        >
+        <p class="packNote">Includes VIVA / VENEZUELA · 3MF and editable JSON</p>
+      </article>
       <article id="detail">
         <div class="prose reveal">
-          <small>02 &nbsp; / &nbsp; The finish</small>
+          <small>03 &nbsp; / &nbsp; The finish</small>
           <h2>Leave a <em>little note.</em></h2>
           <p>
             Engrave a name, a date or a tiny heart. Try a texture around the edge. The grooves and
@@ -114,20 +228,54 @@
           ><strong class="backup">For you ♥</strong>
         </div>
       </article>
-      <article id="print">
+      <article id="walkthrough">
         <div class="prose reveal">
-          <small>03 &nbsp; / &nbsp; The print</small>
-          <h2>From pixels <em>to your shelf.</em></h2>
+          <small>04 &nbsp; / &nbsp; Inside the editor</small>
+          <h2>Make it <em>yours.</em></h2>
           <p>
-            Look inside the model layer by layer. Check for unsupported strokes, then export a 3MF or STL
-            to review in your slicer.
+            Choose a palette, pull a corner to resize a letter, then drag the model to check the other
+            side.
           </p>
-          <a class="start" href="/editor/">Create your ambigram <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="movie">
+          <video
+            id="film"
+            playsinline
+            muted
+            preload="none"
+            poster="/src/site/poster.jpg"
+            width="1360"
+            height="800"
+            aria-label="Silent walkthrough of changing the colors and size of the heart in the LOVE design"
+            src="/src/site/demo.mp4"
+          ></video>
+          <button id="player" aria-controls="film">Play demo</button>
+        </div>
+        <a class="textLink" href="/editor/?example=1"
+          >Try it with L♥VE <span aria-hidden="true">↗</span></a
+        >
+      </article>
+      <article id="print">
+        <div class="outro">
+          <div class="scenery"></div>
+          <div class="prose reveal">
+            <small>05 &nbsp; / &nbsp; The print</small>
+            <h2>From pixels <em>to your shelf.</em></h2>
+            <p>
+              Look inside the model layer by layer. Check for unsupported strokes, then export a 3MF or
+              STL to review in your slicer.
+            </p>
+            <a class="start" href="/editor/">Create your ambigram <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="assembly">
+            <canvas id="build" aria-label="L♥VE building up from the base in 0.2 mm layers"></canvas>
+            <span id="height" hidden></span>
+          </div>
         </div>
       </article>
     </main>
     <footer>
-      <a class="brand" href="#top"><img src="/src/mark.svg" alt="" width="28" height="28" />Ambiform</a>
+      <a class="brand" href="#top"><img src="/src/mark.svg" alt="" width="28" height="28" />Ambigram</a>
       <a href="#top">Back to top ↑</a>
     </footer>
     <dialog>
@@ -135,7 +283,7 @@
       <h2>How it works</h2>
       <h3>Choose two words</h3>
       <p>
-        They can have different lengths. Ambiform pairs the letters and intersects their shapes at a
+        They can have different lengths. Ambigram pairs the letters and intersects their shapes at a
         right angle.
       </p>
       <h3>Turn the sculpture</h3>

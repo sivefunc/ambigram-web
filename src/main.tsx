@@ -617,7 +617,7 @@ function App() {
       <header>
         <a className="brand" href={import.meta.env.MODE === 'offline' ? undefined : '/'}>
           <img src={logo} width="34" height="34" alt="" />
-          Ambiform
+          Ambigram
         </a>
         <div className="project">
           {draft !== undefined ? (
@@ -758,7 +758,7 @@ function App() {
         </Dialog>
       )}
       {modal === 'help' && (
-        <Dialog title="Ambiform guide" close={() => show(null)}>
+        <Dialog title="Ambigram guide" close={() => show(null)}>
           <h3>Two words, one object</h3>
           <p>
             Enter up to 12 characters per view using A–Z, 0–9, spaces and six printable symbols from the
@@ -798,7 +798,18 @@ function App() {
           <button
             className="secondary"
             onClick={() => {
-              edit({ ...defaults.design, labels: [], supportColor: undefined, texture: undefined })
+              edit({
+                ...defaults.design,
+                labels: [],
+                supportColor: undefined,
+                texture: undefined,
+                letterTexture: undefined,
+                postTexture: undefined,
+                topTexture: undefined,
+                accentColor: undefined,
+                pitch: undefined,
+                relief: undefined,
+              })
               show(null)
             }}
           >

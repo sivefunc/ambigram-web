@@ -25,5 +25,12 @@ export function paint(m: Model, d: Design) {
       : m.materials.map((k, i) =>
           m.facePosts[i] ? support : k < 2 && m.facePairs[i] ? pairs[m.facePairs[i] - 1][k] : k,
         )
+  if (d.accentColor && m.accents.length) {
+    const accented = materials === m.materials ? materials.slice() : materials
+    const index = colors.push(d.accentColor) - 1
+    names.push('Inlay')
+    for (const [a, b] of m.accents) accented.fill(index, a, b)
+    return { colors, names, materials: accented }
+  }
   return { colors, names, materials }
 }

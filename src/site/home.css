@@ -18,6 +18,15 @@ body {
 .hero {
   position: relative;
   height: max(635px, 100svh);
+  overflow: clip;
+  background: #d1e6e9;
+}
+.scenery {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hero .scenery {
   background: #d1e6e9 url('./valley.webp') center center/100% 100% no-repeat;
 }
 a,
@@ -246,7 +255,7 @@ dialog .start {
   width: 100%;
 }
 @media (max-aspect-ratio: 6/5) {
-  .hero {
+  .hero .scenery {
     background-size: cover;
   }
   section {
@@ -360,7 +369,7 @@ article {
   font-size: 15px;
 }
 #turn {
-  height: 170svh;
+  height: 208svh;
   background: linear-gradient(180deg, #fff9ec, #fffaf1);
 }
 .reader,
@@ -369,7 +378,7 @@ article {
   align-items: center;
   gap: 6vw;
   grid-template-columns: 0.84fr 1.16fr;
-  min-height: min(100svh, 1050px);
+  min-height: 100svh;
   padding-block: 70px;
 }
 .reader {
@@ -394,30 +403,6 @@ article {
   border-radius: 50%;
   background: #915d2736;
   filter: blur(16px);
-}
-.dial {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  margin-top: 50px;
-}
-.dial button {
-  font-weight: 770;
-  font-size: 15px;
-  letter-spacing: -0.03em;
-}
-#hola {
-  color: #057563;
-}
-#mexico {
-  color: #c4480e;
-}
-.dial input {
-  width: min(42%, 240px);
-  height: 5px;
-  accent-color: #14634f;
-  cursor: ew-resize;
 }
 #detail {
   background: #123a32;
@@ -463,12 +448,24 @@ article {
   color: #14362e;
 }
 #print {
-  min-height: 84svh;
+  padding: 0;
+  height: 172svh;
+}
+.outro {
+  min-height: 100svh;
+  position: sticky;
+  top: 0;
+  overflow: clip;
+  text-align: center;
+  padding: 10svh 6vw 3svh;
+}
+#print .prose {
+  position: relative;
+}
+#print .scenery {
   background:
     linear-gradient(#fff9ee 5%, #fff9ee9c 50%, transparent 80%),
     url('./valley.webp') center bottom/cover;
-  text-align: center;
-  padding-block: 12svh 31svh;
 }
 #print p {
   margin-inline: auto;
@@ -506,13 +503,6 @@ footer {
   .turntable {
     height: clamp(165px, 27svh, 340px);
   }
-  .dial {
-    gap: 7px;
-    margin-top: 16px;
-  }
-  .dial button {
-    font-size: 13px;
-  }
   .macro {
     margin: auto;
     width: min(100%, 520px);
@@ -544,12 +534,6 @@ footer {
   .stage {
     animation: appear 1s 0.14s cubic-bezier(0.18, 0.7, 0.25, 1) both;
   }
-  .reveal.entered {
-    animation: appear 0.85s cubic-bezier(0.18, 0.7, 0.25, 1) both;
-  }
-  .macro.entered {
-    animation-delay: 0.11s;
-  }
   @keyframes appear {
     from {
       opacity: 0;
@@ -571,5 +555,385 @@ footer {
   a,
   button {
     transition: none;
+  }
+}
+:root {
+  --enter: 1;
+  --exit: 0;
+  --travel: 0.5;
+  --turn: 0;
+}
+article:not(#turn) {
+  overflow: clip;
+}
+#turn {
+  overflow: clip;
+}
+#turn h2 {
+  font-size: clamp(58px, 7vw, 138px);
+  line-height: 0.96;
+}
+#turn h2 span,
+#turn h2 em {
+  display: block;
+  width: fit-content;
+  transition: color 0.4s;
+}
+#turn[data-reading='front'] h2 span {
+  color: #c73626;
+}
+#turn[data-reading='side'] h2 em {
+  color: #14725c;
+}
+.demo {
+  text-align: center;
+}
+.turnButton {
+  border: 1px solid #16372e29;
+  padding: 11px 18px;
+  font-size: 14px;
+  background: #fffdf6aa;
+  font-weight: 600;
+  box-shadow: 0 6px 12px #50361808;
+  margin-top: 26px;
+}
+.turnButton svg {
+  transition: transform 0.65s;
+}
+.turnButton:hover svg {
+  transform: rotate(-180deg);
+}
+.turnButton:hover {
+  background: #fff;
+}
+.turntable::before {
+  height: 8%;
+  bottom: 13%;
+  opacity: 0.8;
+}
+#studio,
+#walkthrough {
+  padding-block: clamp(70px, 9vw, 158px);
+  text-align: center;
+}
+#studio {
+  background: #f5ecda;
+}
+#studio .prose p,
+#walkthrough .prose p {
+  margin-inline: auto;
+  max-width: 49ch;
+}
+.portraits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2vw;
+  text-align: left;
+  margin: clamp(36px, 4.7vw, 84px) auto 0;
+  max-width: 1650px;
+}
+.portraits a {
+  display: block;
+  border-radius: 0;
+}
+.portraits a > div {
+  border-radius: 1.55vw;
+  overflow: hidden;
+  isolation: isolate;
+  background: #ede2d0;
+}
+.portraits img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: scale 0.7s cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+.portraits h3 {
+  display: flex;
+  align-items: center;
+  font-size: clamp(16px, 1.45vw, 26px);
+  gap: 0.33em;
+  letter-spacing: -0.04em;
+  margin: 19px 0 4px;
+}
+.portraits h3 i {
+  font-weight: 400;
+  opacity: 0.38;
+}
+.portraits h3 span {
+  margin-left: auto;
+  font-size: 1.1em;
+  font-weight: 450;
+}
+.portraits p {
+  margin: 0;
+  color: #51645c;
+  font-size: clamp(13px, 1.04vw, 17px);
+}
+#walkthrough {
+  background: #fff9ed;
+}
+.movie {
+  position: relative;
+  margin: clamp(32px, 3.2vw, 60px) auto 34px;
+  width: min(100%, 1170px);
+  border: 1px solid #ffffffce;
+  border-radius: 22px;
+  box-shadow:
+    0 25px 70px -12px #57331332,
+    0 5px 15px #57331311;
+}
+.movie video {
+  display: block;
+  cursor: pointer;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+#player {
+  position: absolute;
+  bottom: 3.5%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: white;
+  background: #123a32ed;
+  backdrop-filter: blur(20px);
+  padding: 11px 20px;
+  box-shadow: 0 4px 16px #042d2d1f;
+}
+@media (max-width: 850px) {
+  .studioLink {
+    display: none;
+  }
+  .prose h2 {
+    font-size: clamp(44px, 7.3vw, 67px);
+  }
+  #turn h2 span,
+  #turn h2 em {
+    display: inline;
+  }
+  #turn h2 {
+    font-size: clamp(44px, 9.7vw, 70px);
+  }
+  .turnButton {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  .movie video {
+    border-radius: 12px;
+  }
+  #player {
+    font-size: 12px;
+    padding: 8px 14px;
+  }
+}
+@media (max-width: 650px) {
+  .portraits {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .portraits a > div {
+    border-radius: 20px;
+  }
+  .portraits h3 {
+    font-size: 19px;
+    margin-top: 14px;
+  }
+  .portraits img {
+    height: auto;
+    aspect-ratio: 1.3;
+    object-fit: cover;
+  }
+  .movie {
+    width: 108%;
+    margin-left: -4%;
+    border-radius: 12px;
+    margin-bottom: 68px;
+  }
+  #player {
+    top: calc(100% + 13px);
+    bottom: auto;
+  }
+  #fallback,
+  .backup {
+    font-size: 9vw;
+  }
+  .gallery {
+    width: max-content;
+    max-width: 97vw;
+  }
+  #flip,
+  #edit {
+    font-size: 11.5px;
+  }
+  #flip {
+    gap: 4px;
+    padding-inline: 1px;
+  }
+  #edit {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 365px) {
+  #edit span {
+    display: none;
+  }
+  #edit {
+    padding-inline: 6px;
+  }
+  .gallery button {
+    min-width: 28px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero .scenery {
+    transform-origin: center bottom;
+    transform: translateY(calc(var(--exit) * 23%)) scale(calc(1 + 0.14 * var(--exit)));
+  }
+  .intro section {
+    translate: 0 calc(-17vh * var(--exit));
+    filter: blur(calc(6px * var(--exit)));
+  }
+  .stage {
+    translate: 0 calc(10vh * var(--exit));
+    scale: calc(1 - var(--exit) * 0.37);
+    rotate: calc(var(--exit) * -11deg);
+  }
+  .gallery {
+    translate: 0 calc(var(--exit) * 55px);
+  }
+  .prose.reveal > * {
+    --show: clamp(0, calc((var(--enter) - var(--delay, 0)) * 1.5), 1);
+    opacity: var(--show);
+    translate: 0 calc((1 - var(--show)) * 65px);
+  }
+  .prose.reveal h2 {
+    --delay: 0.08;
+    clip-path: inset(0 -10% calc(100% - var(--show) * 100%) -10%);
+  }
+  .prose.reveal p {
+    --delay: 0.18;
+  }
+  .prose.reveal a,
+  .prose.reveal #options {
+    --delay: 0.28;
+  }
+  #turn h2 span {
+    transform: translateX(calc(-0.15em * var(--turn)));
+  }
+  #turn h2 em {
+    transform: translateX(calc(0.34em * (1 - var(--turn))));
+  }
+  .demo {
+    transform: translate3d(calc((1 - var(--enter)) * 14vw), calc((1 - var(--enter)) * 10vh), 0)
+      rotate(calc((1 - var(--enter)) * 9deg));
+    opacity: var(--enter);
+  }
+  .turntable {
+    scale: calc(0.94 + 0.06 * var(--enter));
+  }
+  .portraits a {
+    --show: var(--shot0, 1);
+    opacity: var(--show);
+    translate: 0 calc(120px * (1 - var(--show)));
+    rotate: calc((var(--show) - 1) * 7deg);
+  }
+  .portraits a:nth-child(2) {
+    --show: var(--shot1, 1);
+  }
+  .portraits a:nth-child(3) {
+    --show: var(--shot2, 1);
+  }
+  .portraits img {
+    transform: translateY(calc((0.5 - var(--travel)) * 8%)) scale(1.09);
+  }
+  .portraits a:hover img {
+    scale: 1.08;
+  }
+  .macro {
+    clip-path: inset(calc(75% * (1 - var(--enter))) 0 0 round 50% 50% 8px 8px);
+    translate: 0 calc((0.5 - var(--travel)) * 110px);
+  }
+  .macro canvas {
+    scale: calc(1.35 - var(--travel) * 0.29);
+    translate: calc((0.5 - var(--travel)) * 18%) 0;
+  }
+  .movie {
+    --reveal: clamp(0, calc((var(--travel) - 0.08) * 2.65), 1);
+    transform: perspective(1400px) translateY(calc(150px * (1 - var(--reveal))))
+      rotateX(calc(19deg * (1 - var(--reveal)))) scale(calc(0.83 + var(--reveal) * 0.17));
+    transform-origin: 50% 85%;
+  }
+  #print .scenery {
+    transform: translateY(calc((0.5 - var(--travel)) * -14%)) scale(calc(1.27 - var(--travel) * 0.25));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portraits img,
+  #turn h2 span,
+  #turn h2 em,
+  .turnButton svg {
+    transition: none;
+  }
+  .turnButton:hover svg {
+    transform: none;
+  }
+}
+
+.pack {
+  margin-top: 52px;
+}
+.packNote {
+  font-size: 13px;
+  font-weight: 450;
+  color: #586358;
+}
+.assembly {
+  position: relative;
+  height: 39svh;
+  min-height: 180px;
+  margin: 3.5svh auto 0;
+}
+#build {
+  inset: 0;
+  pointer-events: none;
+}
+#height {
+  position: absolute;
+  bottom: -4%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: #fff9eede;
+  backdrop-filter: blur(16px);
+  border: 1px solid #fff9ee;
+  box-shadow: 0 6px 21px #221f1826;
+  border-radius: 20px;
+  padding: 8px 16px;
+}
+@media (prefers-reduced-motion: reduce), (max-height: 690px) {
+  #print {
+    height: auto;
+  }
+  .outro {
+    position: relative;
+    min-height: 0;
+    padding-block: 62px;
+  }
+}
+@media (max-width: 650px) {
+  .assembly {
+    height: 30svh;
+    margin-top: 3svh;
+  }
+  .outro {
+    padding-inline: 3vw;
+  }
+  .outro .prose {
+    padding-inline: 5vw;
   }
 }

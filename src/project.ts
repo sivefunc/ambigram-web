@@ -52,7 +52,14 @@ function isView(v: unknown): v is ViewSettings {
 }
 const example =
   typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('example')
-const sample = example !== null && /^\d+$/.test(example) ? examples[+example] : undefined
+const sample =
+  example === 'viva'
+    ? examples[featured]
+    : example !== null && /^\d+$/.test(example)
+      ? examples[+example]
+      : undefined
+// Keep existing local drafts after the rename. The old example 2 keeps its
+// own storage slot. A direct visit with that URL still opens the saved draft.
 export const storageKey = (field: string) =>
   'ambiform:' + (sample ? 'example-' + example + ':' : '') + field
 export function localProject(): Project {
@@ -71,24 +78,24 @@ export function localProject(): Project {
   return p
 }
 export function projectJSON({ name, design, print, view }: Project) {
-  return JSON.stringify({ format: 'ambiform', version: 1, name, design, print, view }, null, 2) + '\n'
+  return JSON.stringify({ format: 'ambigram', version: 1, name, design, print, view }, null, 2) + '\n'
 }
 
 // Local storage tolerates retired values. A shared file must reproduce its
 // settings exactly, so reject invalid fields before making any editor changes.
 export function readProject(text: string): Project {
-  if (text.length > fileLimit) throw Error('Choose an Ambiform JSON file under 128 KB.')
+  if (text.length > fileLimit) throw Error('Choose an Ambigram JSON file under 128 KB.')
   let p: unknown
   try {
     p = JSON.parse(text)
   } catch {
-    throw Error('This file is not valid JSON. Export a fresh copy from Ambiform.')
+    throw Error('This file is not valid JSON. Export a fresh copy from Ambigram.')
   }
-  if (!record(p) || p.format !== 'ambiform')
+  if (!record(p) || (p.format !== 'ambiform' && p.format !== 'ambigram'))
     throw Error('Choose a project saved with Export → Project JSON.')
   if (p.version !== 1)
     throw Error(
-      'This project version is not supported. Open it in the version of Ambiform that saved it.',
+      'This project version is not supported. Open it in the version of Ambigram that saved it.',
     )
   const { name, design: raw, print, view } = p
   if (typeof name !== 'string' || !name.trim() || name.length > 50)
@@ -102,6 +109,12 @@ export function readProject(text: string): Project {
     'supportColor',
     'autoDiameter',
     'texture',
+    'letterTexture',
+    'postTexture',
+    'pitch',
+    'relief',
+    'topTexture',
+    'accentColor',
     'labels',
   ] as (keyof Design)[]) {
     if (!(field in raw) && ['letters', 'engraving', 'padding'].includes(field)) continue
@@ -152,9 +165,9 @@ export function saveProject(p: Project) {
   const link = document.createElement('a')
   const stem =
     p.name === defaults.name
-      ? [p.design.front, p.design.side].filter(Boolean).join('-') || 'Ambiform'
+      ? [p.design.front, p.design.side].filter(Boolean).join('-') || 'Ambigram'
       : p.name
-  link.download = stem.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.ambiform.json'
+  link.download = stem.replace(/[^a-zA-Z0-9._-]+/g, '_') + '.ambigram.json'
   link.href = URL.createObjectURL(new Blob([projectJSON(p)], { type: 'application/json' }))
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)

@@ -12,7 +12,7 @@ export type Format = keyof typeof formats
 function stl({ positions: v, indices: f }: Model) {
   const bytes = new Uint8Array(84 + (50 * f.length) / 3)
   const data = new DataView(bytes.buffer)
-  bytes.set(strToU8('Ambiform, millimeters, Z up'))
+  bytes.set(strToU8('Ambigram, millimeters, Z up'))
   data.setUint32(80, f.length / 3, true)
   let n = 84
   const write = (a: number) => {
@@ -86,7 +86,7 @@ function threeMF(mesh: Model, d: Design) {
 function obj(mesh: Model, d: Design) {
   const { positions: v, indices: f } = mesh
   const { materials: m, colors, names } = paint(mesh, d)
-  let s = '# Ambiform, millimeters, Z up\nmtllib colors.mtl\n'
+  let s = '# Ambigram, millimeters, Z up\nmtllib colors.mtl\n'
   for (let i = 0; i < v.length; i += 3) s += 'v ' + v[i] + ' ' + v[i + 1] + ' ' + v[i + 2] + '\n'
   for (let i = 0; i < f.length; i += 3) {
     if (m[i / 3] !== m[i / 3 - 1]) s += 'usemtl ' + names[m[i / 3]] + '\n'

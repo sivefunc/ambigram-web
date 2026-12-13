@@ -1,6 +1,8 @@
 import { cleanLabel } from './symbols'
 import {
   textures,
+  grooves,
+  ridges,
   baseTypes,
   maxLabels,
   type LetterEdit,
@@ -47,6 +49,11 @@ export function restoreDesign(value: unknown): Design {
   if (known(textures, saved.texture)) d.texture = saved.texture
   if (baseTypes.includes(saved.base as Design['base'])) d.base = saved.base as Design['base']
   const range = (n: unknown, lo: number, hi: number) => typeof n === 'number' && n >= lo && n <= hi
+  if (known(ridges, saved.letterTexture)) d.letterTexture = saved.letterTexture
+  if (known(ridges, saved.postTexture)) d.postTexture = saved.postTexture
+  if (known(grooves, saved.topTexture)) d.topTexture = saved.topTexture
+  if (range(saved.pitch, 3, 10)) d.pitch = saved.pitch as number
+  if (range(saved.relief, 0.15, 0.65)) d.relief = saved.relief as number
   if (range(saved.padding, 0, 30)) d.padding = saved.padding as number
   function isMark(mark: Engraving) {
     return !!(
@@ -71,6 +78,8 @@ export function restoreDesign(value: unknown): Design {
   if (typeof saved.autoDiameter === 'boolean') d.autoDiameter = saved.autoDiameter
   d.letters = {}
   const color = (c: unknown) => c === undefined || (typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c))
+  if (typeof saved.accentColor === 'string' && color(saved.accentColor))
+    d.accentColor = saved.accentColor
   if (typeof saved.supportColor === 'string' && color(saved.supportColor))
     d.supportColor = saved.supportColor
   if (saved.letters && typeof saved.letters === 'object')
