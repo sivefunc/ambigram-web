@@ -34,6 +34,10 @@ The Bun command checks lint and formatting, runs the curated tests and the glyph
 
 [GitHub Actions](../.github/workflows/regression.yml) uses `npm ci`, Oxlint, Bun formatting, `npm run check` and the independent validators. The browser suite mocks online font responses for repeatability. A passing test does not certify a physical print.
 
+## Check a release
+
+After the full local run, use `URL=https://ambigram.joan.engineer/ bun run e2e` to test the deployed site in a fresh browser context. Run `uv run tests/roundtrip.py` again. It checks the newly downloaded gallery archive alongside the A/B exports from the offline run. Separate builds can order triangles differently, so the release check validates each project and mesh independently.
+
 ## Manual smoke test
 
 1. In a fresh context, open the editor. Verify AMOR from the front and LOVE from the side.

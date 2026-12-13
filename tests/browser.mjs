@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
-import { existsSync, mkdirSync, statSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, statSync, readFileSync, writeFileSync } from 'node:fs'
+import { unzipSync } from 'fflate'
 import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { preview } from 'vite'
@@ -626,7 +627,17 @@ async function verify(url, offline) {
     const collection = await page.locator('.pack').getAttribute('href')
     const archive = await page.request.get(new URL(collection, url).href)
     assert.equal(archive.status(), 200)
-    assert.deepEqual(await archive.body(), readFileSync('dist/Ambigram-collection.zip'))
+    const bytes = await archive.body()
+    // Independent builds can triangulate the same surface in a different order.
+    if (!process.env.URL) assert.deepEqual(bytes, readFileSync('dist/Ambigram-collection.zip'))
+    const files = unzipSync(bytes)
+    assert.equal(Object.keys(files).length, 10)
+    for (const name of ['LOVE-AMOR', 'SUN-SKY', 'SOL-LUNA', 'AMOR-LOVE', 'VIVA-VENEZUELA']) {
+      const { design } = JSON.parse(new TextDecoder().decode(files[name + '.ambigram.json']))
+      assert.equal(design.front.replace('♥', 'O') + '-' + design.side, name)
+      assert.ok(unzipSync(files[name + '.3mf'])['3D/3dmodel.model'].length)
+    }
+    writeFileSync(output + 'Ambigram-collection.zip', bytes)
     const canonical = await page.locator('link[rel=canonical]').getAttribute('href')
     assert.equal(canonical, 'https://ambigram.joan.engineer/')
     assert.equal(
