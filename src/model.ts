@@ -1,3 +1,4 @@
+import { normalizeSymbols } from './symbols'
 export const fonts = {
   inter: { name: 'Inter Black', weight: 900, group: 'Recommended' },
   'ibm-plex-sans': { name: 'IBM Plex Sans Bold', weight: 700, group: 'Recommended' },
@@ -43,6 +44,7 @@ export const supportTypes = {
 export type Support = keyof typeof supportTypes
 export type Match = { id: string; front: string; side: string }
 export type Comparison = { matches: Match[]; area: number }
+export const textures = { smooth: 'Smooth', fluted: 'Fluted', dots: 'Dots', diamonds: 'Diamonds' }
 export const baseTypes = ['rectangle', 'ellipse', 'circle', 'capsule', 'octagon', 'none'] as const
 export type LetterEdit = { scale: number; x: number; y: number; front?: string; side?: string }
 export const plainLetter: LetterEdit = { scale: 100, x: 0, y: 0 }
@@ -54,6 +56,7 @@ export type Engraving = {
   x: number
   y: number
   rotation: number
+  free?: boolean
 }
 export const blankMark: Engraving = {
   text: '',
@@ -64,6 +67,14 @@ export const blankMark: Engraving = {
   y: 0,
   rotation: 0,
 }
+export const maxLabels = 8
+export const labelsOf = (d: Shape) => [d.engraving, ...(d.labels ?? [])]
+export function withLabels(labels: Engraving[]) {
+  return { engraving: labels[0] ?? blankMark, labels: labels.slice(1) }
+}
+export function autoDiameter(height: number) {
+  return Math.min(5, Math.max(1.2, Math.round(height * 0.75) / 10))
+}
 export type Shape = {
   front: string
   side: string
@@ -71,8 +82,11 @@ export type Shape = {
   height: number
   spacing: number
   base: (typeof baseTypes)[number]
+  texture?: keyof typeof textures
   padding: number
   engraving: Engraving
+  labels?: Engraving[]
+  autoDiameter?: boolean
   letters: Record<string, LetterEdit>
   thickness: number
   distribution: Distribution
@@ -83,7 +97,7 @@ export type Shape = {
   diameter: number
 }
 export type Colors = [string, string, string]
-export type Design = Shape & { colors: Colors }
+export type Design = Shape & { colors: Colors; supportColor?: string }
 export const initial: Design = {
   front: 'FORM',
   side: 'TYPE',
@@ -105,18 +119,23 @@ export const initial: Design = {
 }
 export const maxLength = 12
 export const clean = (s: string) =>
-  s
+  normalizeSymbols(s)
     .toUpperCase()
-    .replace(/[^A-Z0-9 ]/g, '')
+    .replace(/[^A-Z0-9 ♥★⚡✿◆☾]/g, '')
     .slice(0, maxLength)
 export function geometry(design: Design): Shape {
-  const { colors: _, ...shape } = design
+  const { colors: _, supportColor: _supportColor, ...shape } = design
   const letters: Shape['letters'] = {}
   for (const [id, { scale, x, y }] of Object.entries(shape.letters))
     if (scale !== 100 || x || y) letters[id] = { scale, x, y }
   return { ...shape, letters, front: shape.front.trim(), side: shape.side.trim() }
 }
 export type MarkSurface = {
+  index: number
+  size: number
+  angle: number
+  offset: [number, number]
+  limits: [number, number, number][]
   ring: [number, number, number][]
   center: [number, number]
   travel: [number, number]
@@ -126,15 +145,16 @@ export type MarkSurface = {
 }
 export interface Model {
   mark?: MarkSurface
+  marks: MarkSurface[]
   facePosts: Uint16Array
   layouts: Record<Distribution, Comparison>
-  anchors: { posts: number; floating: number; height: number; branches: number }[]
+  anchors: { posts: number; floating: number; height: number; branches: number; diameter: number }[]
   pairBounds: PairBounds[]
   facePairs: Uint8Array
   pairIds: string[]
   markSize: number
   rimAngle: number
-  recesses: [number, number][]
+  recesses: [number, number, number][]
   overlap: boolean
   print: PrintReport
   positions: Float32Array

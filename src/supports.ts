@@ -155,3 +155,17 @@ export function branchSupports(piece: Manifold, radius: number) {
   }
   return supports
 }
+
+// When a detached island sits above another stroke, terminate the shaft in
+// that stroke. A downward ray from just below the island excludes the island
+// itself. The base remains the fallback if the ray has no usable landing.
+export function islandAnchor(joint: Manifold, point: Vec3, floor: number): Post {
+  const [x, y, z] = point
+  const hits = joint.rayCast([x, y, floor - 0.001], [x, y, -1])
+  const surface = hits.find((h) => h.crossing === 1)
+  if (!surface) return { point }
+  const from = surface.position[2]
+  const underside = hits.find((h) => h.crossing === -1 && h.position[2] < from)?.position[2] ?? 0
+  if (from - underside < 0.5 || z - from < 0.05) return { point }
+  return { point, from, bottom: from - Math.min(0.6, (from - underside) / 2) }
+}

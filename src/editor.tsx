@@ -1,6 +1,10 @@
+import { cleanLabel, symbols } from './symbols'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   PenLine,
+  Smile,
+  Plus,
+  Trash2,
   ArrowDownUp,
   Check,
   ChevronDown,
@@ -11,8 +15,13 @@ import {
   Type,
 } from 'lucide-react'
 import { fontName } from './fontCatalog'
-import { localProject, type Project, type ViewSettings } from './project'
+import { storageKey, localProject, type Project, type ViewSettings } from './project'
 import {
+  autoDiameter,
+  labelsOf,
+  withLabels,
+  maxLabels,
+  textures,
   baseTypes,
   plainLetter,
   blankMark,
@@ -101,9 +110,9 @@ export function useHistory() {
   }
   useEffect(() => {
     try {
-      localStorage.setItem('ambiform:1', JSON.stringify(current.design))
-      localStorage.setItem('ambiform:name', current.name)
-      localStorage.setItem('ambiform:print', JSON.stringify(current.print))
+      localStorage.setItem(storageKey('1'), JSON.stringify(current.design))
+      localStorage.setItem(storageKey('name'), current.name)
+      localStorage.setItem(storageKey('print'), JSON.stringify(current.print))
     } catch {}
   }, [current])
   useEffect(() => {
@@ -129,6 +138,14 @@ export function useHistory() {
   }
 }
 const palette = [
+  '#d84632',
+  '#eba940',
+  '#fff0d6',
+  '#97b974',
+  '#14634f',
+  '#13372f',
+  '#6c9eb2',
+  '#8e668a',
   '#ff582b',
   '#ff9741',
   '#ffca32',
@@ -404,8 +421,11 @@ export function PairEdits({
                 : anchor.posts
                   ? anchor.posts +
                     (anchor.posts === 1 ? ' permanent post' : ' permanent posts') +
-                    (anchor.branches ? ' including ' + anchor.branches + ' inside the letter.' : '.')
-                  : (d.overrides[id] ?? d.supportType) === 'pad'
+                    (anchor.branches ? ' including ' + anchor.branches + ' inside the letter.' : '.') +
+                    ' Ø ' +
+                    anchor.diameter +
+                    ' mm.'
+                  : (d.overrides[id] ?? d.supportType) === 'pad' && d.lift > 0
                     ? 'Rests on a full pad.'
                     : 'Rests directly on the ' + (d.base === 'none' ? 'bed.' : 'base.')}
             </p>
@@ -415,28 +435,87 @@ export function PairEdits({
       <p className={'anchorInfo ' + (model?.overlap ? 'warning' : '')}>
         {model?.overlap
           ? 'Pair boundaries overlap. Check for merged letters.'
-          : 'Drag the letter to move it. Check both readings after moving.'}
+          : 'Drag the letter to move it or pull a corner to resize it.'}
       </p>
     </div>
   )
 }
 
+function Symbols({ id, insert }: { id: string; insert: (value: string) => void }) {
+  const [open, show] = useState(false)
+  const name = id === 'inscription' ? 'label' : id + ' word'
+  return (
+    <div
+      className="symbols"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) show(false)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') show(false)
+      }}
+    >
+      <button
+        className="icon"
+        aria-expanded={open}
+        aria-label={'Insert symbol in ' + name}
+        title="Insert a printable symbol"
+        onClick={() => show(!open)}
+      >
+        <Smile size={17} />
+      </button>
+      {open && (
+        <div className="pop">
+          {Object.entries(symbols).map(([char, title]) => (
+            <button
+              key={char}
+              title={title}
+              aria-label={title}
+              onClick={() => {
+                const input = document.getElementById(id) as HTMLInputElement
+                const start = input.selectionStart ?? input.value.length,
+                  end = input.selectionEnd ?? start
+                if (input.value.length - (end - start) < input.maxLength) {
+                  insert(input.value.slice(0, start) + char + input.value.slice(end))
+                  requestAnimationFrame(() => {
+                    input.focus()
+                    input.setSelectionRange(start + 1, start + 1)
+                  })
+                }
+                show(false)
+              }}
+            >
+              {char}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+type LabelSelection = { labelIndex: number; selectLabel: (i: number) => void }
 function Engrave({
   d,
   edit,
   model,
   align,
-}: {
+  labelIndex,
+  selectLabel,
+}: LabelSelection & {
   d: Design
   edit: Change
   model?: Model
   align: (surface: Engraving['surface']) => void
 }) {
-  const m = d.engraving,
+  const labels = labelsOf(d)
+  const m = labels[labelIndex],
     rim = m.surface === 'rim'
+  const fitted = model?.marks.find((entry) => entry.index === labelIndex)?.size
   function mark(change: Partial<Engraving>) {
-    edit({ engraving: { ...m, ...change } }, 'engrave' + Object.keys(change).join())
+    const next = labels.slice()
+    next[labelIndex] = { ...m, ...change }
+    edit(withLabels(next), 'engrave' + labelIndex + Object.keys(change).join())
   }
+  const input = (value: string) => mark({ text: cleanLabel(value), ...(!m.text ? { free: true } : {}) })
   return (
     <section className="engrave">
       <div className="line">
@@ -444,22 +523,65 @@ function Engrave({
           <PenLine />
           Engraving
         </h2>
-        {m.text && (
-          <button className="textAction" onClick={() => edit({ engraving: blankMark })}>
-            Clear
-          </button>
-        )}
+        <button
+          className="addLabel"
+          disabled={labels.length >= maxLabels}
+          onClick={() => {
+            const empty = labels.findIndex((item) => !item.text.trim())
+            if (empty >= 0) {
+              selectLabel(empty)
+              requestAnimationFrame(() => document.getElementById('inscription')?.focus())
+              return
+            }
+            const next = {
+              ...blankMark,
+              free: true,
+              surface: m.surface,
+              x: Math.ceil(labels.length / 2) * (rim ? 13 : 20) * (labels.length % 2 ? -1 : 1),
+            }
+            edit(withLabels([...labels, next]))
+            selectLabel(labels.length)
+            requestAnimationFrame(() => document.getElementById('inscription')?.focus())
+          }}
+        >
+          <Plus size={14} />
+          Add label
+        </button>
       </div>
       <div className="field">
-        <label htmlFor="inscription">Signature or handle</label>
+        <div className="line labelPicker">
+          <select
+            aria-label="Select label"
+            value={labelIndex}
+            onChange={(e) => selectLabel(+e.target.value)}
+          >
+            {labels.map((item, i) => (
+              <option key={i} value={i}>
+                {i + 1} · {item.text || 'New label'} · {item.surface}
+              </option>
+            ))}
+          </select>
+          <IconButton
+            title="Delete label"
+            disabled={labels.length === 1 && !m.text}
+            onClick={() => {
+              edit(withLabels(labels.filter((_, i) => i !== labelIndex)))
+              selectLabel(Math.max(0, labelIndex - 1))
+            }}
+          >
+            <Trash2 size={16} />
+          </IconButton>
+        </div>
         <div className="textbox">
           <input
+            aria-label="Signature or handle"
             id="inscription"
             maxLength={48}
             value={m.text}
             placeholder="Made by @studio"
-            onChange={(e) => mark({ text: e.target.value.replace(/[^ -~]/g, '') })}
+            onChange={(e) => input(e.target.value)}
           />
+          <Symbols id="inscription" insert={input} />
         </div>
       </div>
       {m.text.trim() && (
@@ -518,7 +640,7 @@ function Engrave({
             change={(depth) => mark({ depth })}
           />
           <p className="anchorInfo">
-            {!!model?.markSize && 'Fitted height ' + +model.markSize.toFixed(2) + ' mm. '}
+            {!!fitted && 'Fitted height ' + +fitted.toFixed(2) + ' mm. '}
             {m.surface === 'top' ? 'Keep cuts clear of letters and supports. ' : ''}Check fine strokes in
             the slicer.
           </p>
@@ -537,7 +659,9 @@ export function Editor({
   compare,
   busy,
   align,
-}: {
+  labelIndex,
+  selectLabel,
+}: LabelSelection & {
   align: (surface: Engraving['surface']) => void
   model?: Model
   busy: boolean
@@ -591,6 +715,7 @@ export function Editor({
                 maxLength={maxLength}
                 onChange={(e) => edit({ [field]: clean(e.target.value) }, field)}
               />
+              <Symbols id={field} insert={(value) => edit({ [field]: clean(value) }, field)} />
               {swatch(i)}
             </div>
           </div>
@@ -679,7 +804,7 @@ export function Editor({
             <div className="dimensions">
               <Slider
                 label="Lift"
-                min={1}
+                min={0}
                 max={10}
                 step={0.5}
                 value={d.lift}
@@ -690,17 +815,52 @@ export function Editor({
                 min={1}
                 max={5}
                 step={0.2}
-                value={d.diameter}
-                change={(diameter) => edit({ diameter }, 'diameter')}
+                value={d.autoDiameter ? autoDiameter(d.height) : d.diameter}
+                change={(diameter) => edit({ diameter, autoDiameter: false }, 'diameter')}
               />
             </div>
+            <div className="line supportStyle">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!!d.autoDiameter}
+                  onChange={(e) =>
+                    edit({
+                      autoDiameter: e.target.checked,
+                      diameter: d.autoDiameter ? autoDiameter(d.height) : d.diameter,
+                    })
+                  }
+                />
+                Size to each letter
+              </label>
+            </div>
+            <div className="line supportStyle">
+              <span>Support color</span>
+              <div className="line supportLink">
+                {d.supportColor && (
+                  <button className="textAction" onClick={() => edit({ supportColor: undefined })}>
+                    Match base
+                  </button>
+                )}
+                <Swatch
+                  label="Support color"
+                  value={d.supportColor ?? d.colors[2]}
+                  change={(supportColor) => edit({ supportColor }, 'supportColor')}
+                />
+              </div>
+            </div>
             <p className="anchorInfo">
+              {d.lift === 0 && d.supportType === 'auto'
+                ? 'Zero lift keeps letters seated. Auto adds permanent posts where strokes start in midair. '
+                : ''}
               {customized
                 ? customized + (customized === 1 ? ' pair has' : ' pairs have') + ' custom supports.'
-                : 'Supports stay in the print.'}{' '}
+                : d.lift === 0 && d.supportType === 'auto'
+                  ? ''
+                  : 'Supports stay in the print.'}{' '}
               Click a letter to change its support.
             </p>
-            {types.includes('none') && types.some((t) => t !== 'none') && (
+            {d.lift > 0 && types.includes('none') && types.some((t) => t !== 'none') && (
               <p className="anchorInfo warning">
                 Pairs without supports sit lower. Check both readings in 2D.
               </p>
@@ -741,11 +901,41 @@ export function Editor({
             change={(padding) => edit({ padding }, 'padding')}
           />
         )}
-        {(d.base !== 'none' || d.supports) && (
-          <div className="line baseColor">Base color {swatch(2)}</div>
+        {d.base !== 'none' && (
+          <div className="finish">
+            <div>Rim texture</div>
+            <div role="group" aria-label="Rim texture">
+              {(Object.keys(textures) as (keyof typeof textures)[]).map((texture) => (
+                <button
+                  key={texture}
+                  aria-pressed={(d.texture ?? 'smooth') === texture}
+                  onClick={() => edit({ texture })}
+                >
+                  <span className={texture} />
+                  {textures[texture]}
+                </button>
+              ))}
+            </div>
+            {d.texture && d.texture !== 'smooth' && (
+              <p className="anchorInfo">
+                Cut into the base up to {Math.min(0.6, d.thickness * 0.15).toFixed(2)} mm deep. Rim
+                labels keep a smooth border.
+              </p>
+            )}
+          </div>
         )}
+        {d.base !== 'none' && <div className="line baseColor">Base color {swatch(2)}</div>}
       </section>
-      {d.base !== 'none' && <Engrave d={d} model={model} edit={edit} align={align} />}
+      {d.base !== 'none' && (
+        <Engrave
+          labelIndex={labelIndex}
+          selectLabel={selectLabel}
+          d={d}
+          model={model}
+          edit={edit}
+          align={align}
+        />
+      )}
     </aside>
   )
 }

@@ -40,9 +40,9 @@ import {
   Layers,
   LoaderCircle,
 } from 'lucide-react'
-import { plainLetter, initial, geometry, type Design, type Model } from './model'
+import { plainLetter, labelsOf, withLabels, geometry, type Design, type Model } from './model'
 import { createScene, type Pose, type Command } from './scene'
-import { saveProject, type ViewSettings } from './project'
+import { defaults, saveProject, type ViewSettings } from './project'
 import { ProjectFiles } from './projectFiles'
 import { Compare, Inspection, risk } from './inspection'
 import { PairEdits, Editor, IconButton, useHistory } from './editor'
@@ -91,7 +91,7 @@ function useModel(d: Design) {
     }
   }, [key, empty, attempt])
   const error = empty
-    ? 'Enter both words using A–Z or 0–9.'
+    ? 'Enter both words using letters, numbers or symbols.'
     : result.key === key || result.key === 'failed'
       ? result.error
       : undefined
@@ -171,7 +171,11 @@ function Workspace({
   post,
   cutMode,
   changePair,
+  labelIndex,
+  selectLabel,
 }: {
+  labelIndex: number
+  selectLabel: (i: number) => void
   edit: ReturnType<typeof useHistory>['edit']
   worker: Worker | null
   step: number
@@ -203,15 +207,21 @@ function Workspace({
     [gpu, setGpu] = useState(true)
   const panel = !flat && activeId !== null && m?.pairIds.includes(activeId)
   const renderCut = useCallback((cut: Cut | null) => scene.current?.inspect(cut), [])
-  const handlers = useRef({ onPick, place })
-  handlers.current = { onPick, place }
-  function place({ id, x, y }: Drop) {
+  const handlers = useRef({ onPick, place, selectLabel })
+  handlers.current = { onPick, place, selectLabel }
+  function place({ id, x, y, label = 0, scale }: Drop) {
     if (id === null) {
-      if (x !== d.engraving.x || y !== d.engraving.y) edit({ engraving: { ...d.engraving, x, y } })
+      const labels = labelsOf(d)
+      const mark = labels[label]
+      selectLabel(label)
+      if (mark && (x !== mark.x || y !== mark.y)) {
+        labels[label] = { ...mark, x, y, free: true }
+        edit(withLabels(labels))
+      }
     } else {
       const letter = d.letters[id] ?? plainLetter
-      if (x !== letter.x || y !== letter.y)
-        edit({ letters: { ...d.letters, [id]: { ...letter, x, y } } })
+      if (x !== letter.x || y !== letter.y || (scale !== undefined && scale !== letter.scale))
+        edit({ letters: { ...d.letters, [id]: { ...letter, x, y, scale: scale ?? letter.scale } } })
     }
     if (activeId) onPick(id)
   }
@@ -245,6 +255,7 @@ function Workspace({
         setCropped,
         (id, i) => handlers.current.onPick(id, i),
         (drop) => handlers.current.place(drop),
+        (index) => handlers.current.selectLabel(index),
       )
     } catch (e) {
       console.error(e)
@@ -263,10 +274,13 @@ function Workspace({
   }, [m])
   useEffect(() => {
     scene.current?.color(d)
-  }, [d.colors, d.letters])
+  }, [d.colors, d.letters, d.supportColor])
   useEffect(() => {
     scene.current?.configure(d, !busy && !error && !cutMode)
   }, [d, busy, error, cutMode])
+  useEffect(() => {
+    scene.current?.setLabel(labelIndex)
+  }, [labelIndex])
   useEffect(() => {
     scene.current?.setPan(pan)
   }, [pan])
@@ -283,6 +297,12 @@ function Workspace({
           ref={canvas}
           aria-label="Ambigram 3D preview. Drag letters or engraving to move them. Drag empty space to orbit. Shift-drag to pan."
         />
+        <div className="resizeFrame" aria-hidden="true" hidden>
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
         <Axes />
       </div>
       <div className="topTools">
@@ -550,6 +570,8 @@ function App() {
   const currentView = () => viewRef.current?.() ?? project.view
   const saveJSON = () => saveProject({ ...project, view: currentView() })
   const { model, error, busy, reload, worker } = useModel(d)
+  const [activeLabel, selectLabel] = useState(0)
+  const labelIndex = Math.min(activeLabel, d.labels?.length ?? 0)
   const [activeId, pickPair] = useState<string | null>(null)
   const [cutMode, cut] = useState(false)
   const [post, setPost] = useState(-1)
@@ -593,10 +615,10 @@ function App() {
   return (
     <div className={'app ' + (wide ? 'wide' : '')}>
       <header>
-        <div className="brand">
+        <a className="brand" href={import.meta.env.MODE === 'offline' ? undefined : '/'}>
           <img src={logo} width="34" height="34" alt="" />
           Ambiform
-        </div>
+        </a>
         <div className="project">
           {draft !== undefined ? (
             <input
@@ -651,6 +673,8 @@ function App() {
         </div>
       </header>
       <Editor
+        labelIndex={labelIndex}
+        selectLabel={selectLabel}
         align={(surface) => {
           pick(null)
           commandRef.current?.(surface)
@@ -664,6 +688,8 @@ function App() {
         browseFonts={() => show('fonts')}
       />
       <Workspace
+        labelIndex={labelIndex}
+        selectLabel={selectLabel}
         activeId={activeId}
         onPick={pick}
         changePair={inspectLayers}
@@ -735,8 +761,9 @@ function App() {
         <Dialog title="Ambiform guide" close={() => show(null)}>
           <h3>Two words, one object</h3>
           <p>
-            Enter up to 12 characters per view using A–Z, 0–9 and spaces. Each word has its own even
-            gaps. Longer words share letters with the shorter word along the other axis.
+            Enter up to 12 characters per view using A–Z, 0–9, spaces and six printable symbols from the
+            smile menu. Each word has its own even gaps. Longer words share letters with the shorter word
+            along the other axis.
           </p>
           <h3>
             <Move3d />
@@ -745,20 +772,21 @@ function App() {
           <p>
             Drag a letter or engraving to move it. Drag empty space to orbit. Use Pan, Shift-drag,
             right-drag or two fingers to move the view. Scroll or pinch to zoom. Click a letter to move,
-            scale or recolor its pair. Select a view card to look straight at that word. Reset view
-            returns to the starting angle. 2D shows both projected silhouettes.
+            scale or recolor its pair. Drag any corner to resize it. Select a view card to look straight
+            at that word. Reset view returns to the starting angle. 2D shows both projected silhouettes.
           </p>
           <h3>
             <Layers />
             Letter supports
           </h3>
           <p>
-            Set placement for the design, then click a letter and use Edit to override it. Auto supports
-            low feet and branches that begin in midair. Feet only skips the extra branch posts. Center
-            aims for the middle, even under a crossbar. Left and right target the front corners. Each
-            detached piece gets its own anchor. No support seats that pair directly on the base or bed,
-            which changes its baseline. Recheck both views. Changing either word clears individual
-            overrides.
+            At zero lift the letters sit directly on the base. Auto still anchors detached pieces and
+            raised strokes. Automatic post sizing follows each scaled letter height. Set placement for
+            the design, then click a letter and use Edit to override it. Auto supports low feet and
+            branches that begin in midair. Feet only skips the extra branch posts. Center aims for the
+            middle, even under a crossbar. Left and right target the front corners. Each detached piece
+            gets its own anchor. No support seats that pair directly on the base or bed, which changes
+            its baseline. Recheck both views. Changing either word clears individual overrides.
           </p>
           <p>
             Click a post or choose 3D layers in the letter inspector. Drag to orbit and scrub from the
@@ -770,7 +798,7 @@ function App() {
           <button
             className="secondary"
             onClick={() => {
-              edit(initial)
+              edit({ ...defaults.design, labels: [], supportColor: undefined, texture: undefined })
               show(null)
             }}
           >

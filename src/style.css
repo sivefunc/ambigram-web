@@ -2168,3 +2168,227 @@ dialog:has(.inspection) .dialogBody > .line:first-child {
     padding: 12px;
   }
 }
+
+/* On-canvas selection stays legible at any camera zoom. */
+.resizeFrame {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px solid #4169e8;
+  box-shadow: 0 0 0 1px #ffffff90;
+  border-radius: 3px;
+}
+.resizeFrame i {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  background: white;
+  border: 2px solid #3864e8;
+  box-shadow: 0 2px 6px #19359144;
+  border-radius: 4px;
+  left: -7px;
+  top: -7px;
+}
+.resizeFrame i:nth-child(even) {
+  left: auto;
+  right: -7px;
+}
+.resizeFrame i:nth-child(n + 3) {
+  top: auto;
+  bottom: -7px;
+}
+.resizeFrame:after {
+  content: attr(data-scale);
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  background: #3459db;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.symbols {
+  position: relative;
+  flex-shrink: 0;
+}
+.symbols > .icon {
+  color: #777e90;
+  width: 30px;
+}
+.symbols .pop {
+  position: absolute;
+  right: -6px;
+  top: calc(100% + 4px);
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  z-index: 8;
+  box-shadow: 0 6px 24px #151c3424;
+}
+.symbols .pop button {
+  width: 30px;
+  height: 32px;
+  font-size: 20px;
+  border-radius: 7px;
+}
+.symbols .pop button:first-child {
+  color: #e43857;
+}
+.symbols .pop button:hover {
+  background: #e8efff;
+}
+.engrave .symbols {
+  margin-right: 6px;
+}
+.engrave .symbols .pop {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.addLabel,
+.labelPicker select {
+  border: 1px solid #dfe1e8;
+  background: white;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 550;
+  gap: 4px;
+}
+.labelPicker {
+  margin-bottom: 9px;
+  gap: 6px;
+}
+.labelPicker select {
+  flex: 1;
+}
+.labelPicker button:hover {
+  color: #bd3544;
+}
+.supportStyle {
+  margin-top: 11px;
+}
+.supportStyle label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.supportStyle input {
+  margin: 0;
+  accent-color: #315bdc;
+  width: 15px;
+  height: 15px;
+}
+.supportStyle .palette {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.supportLink {
+  font-size: 12px;
+  gap: 6px;
+}
+
+main .pop:not(.palette),
+main .projection,
+.orbit button,
+.fitModel {
+  background: #ffffffd9;
+  backdrop-filter: blur(19px) saturate(145%);
+  border: 1px solid #ffffffeb;
+  box-shadow:
+    0 1px 3px #1623450c,
+    0 5px 22px #1931520a,
+    inset 0 1px 1px #ffffffde,
+    0 0 0 1px #2238690b;
+}
+main .pairInspector.pop {
+  background: #fffffff5;
+  box-shadow:
+    0 9px 36px #15204314,
+    0 1px 5px #17243b0c;
+}
+main .tabs,
+.tools,
+.zoom {
+  border-radius: 14px;
+}
+main .icon,
+.tabs button,
+.layerTool {
+  border-radius: 9px;
+}
+.tabs button[aria-pressed='true'],
+.primary {
+  background: linear-gradient(#30323b, #1d1e25);
+  box-shadow:
+    inset 0 1px 1px #ffffff40,
+    0 2px 5px #0e1c3726;
+}
+button:active:enabled {
+  transform: translateY(0.5px);
+}
+aside .textbox:focus-within,
+aside .number:focus-within {
+  border-color: #718fec;
+  box-shadow: 0 0 0 3px #396aff12;
+}
+@media (max-width: 760px) {
+  .resizeFrame i {
+    width: 15px;
+    height: 15px;
+  }
+}
+.brand {
+  color: inherit;
+  text-decoration: none;
+}
+.finish {
+  margin: 18px 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.finish [role='group'] {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin: 9px 0;
+}
+.finish button {
+  padding: 5px 4px 8px;
+  display: grid;
+  gap: 7px;
+  justify-items: stretch;
+  border: 1px solid #dadee4;
+  border-radius: 10px;
+  font-size: 11px;
+  color: #565c67;
+}
+.finish button:is(:hover, [aria-pressed='true']) {
+  background: #f1f8f5;
+  border-color: #1d584a;
+  color: #12382d;
+}
+.finish [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 0.5px #1d584a;
+}
+.finish span {
+  height: 27px;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 3px #35301d1c;
+  background: linear-gradient(#fbf4e3, #ede1cc);
+}
+.finish .fluted {
+  background: repeating-linear-gradient(90deg, #fffaeb 0, #e5d7c1 4px, #baa989 6px, #fff9ea 9px);
+}
+.finish .dots {
+  background:
+    radial-gradient(circle, #ac9877 1px, #e6d6bc 3px, transparent 3.5px) center/12px 12px,
+    #f6ecd9;
+}
+.finish .diamonds {
+  background: conic-gradient(from 45deg, #efe4d0 25%, #c6af8a 0 50%, #efe4d0 0 75%, #c6af8a 0)
+    center/10px 10px;
+}

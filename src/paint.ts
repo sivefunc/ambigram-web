@@ -14,9 +14,16 @@ export function paint(m: Model, d: Design) {
       return colors.push(color) - 1
     })
   })
+  let support = 2
+  if (d.supportColor && d.supportColor !== colors[2] && m.facePosts.some(Boolean)) {
+    support = colors.push(d.supportColor) - 1
+    names.push('Supports')
+  }
   const materials =
     colors.length === 3
       ? m.materials
-      : m.materials.map((k, i) => (k < 2 && m.facePairs[i] ? pairs[m.facePairs[i] - 1][k] : k))
+      : m.materials.map((k, i) =>
+          m.facePosts[i] ? support : k < 2 && m.facePairs[i] ? pairs[m.facePairs[i] - 1][k] : k,
+        )
   return { colors, names, materials }
 }

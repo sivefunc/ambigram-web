@@ -68,7 +68,7 @@ async function verify(url, offline) {
         }),
       )
   })
-  await page.goto(url)
+  await page.goto(offline ? url : new URL('/editor/', url).href)
   const click = (name) => page.getByRole('button', { name, exact: true }).click()
   const pairMenu = page.getByLabel('Inspect letter pair')
   const editPair = async (index = 0) => {
@@ -91,6 +91,14 @@ async function verify(url, offline) {
   assert.equal(await page.getByLabel('Compare distributions').innerText(), 'Auto')
   await click('Help')
   await click('Restore example')
+  await ready()
+  assert.equal(await front.inputValue(), 'L♥VE')
+  assert.equal(await side.inputValue(), 'AMOR')
+  // Keep the historical A/B mesh, layer and exporter assertions on their original profile.
+  await page.evaluate(() =>
+    localStorage.setItem('ambiform:1', JSON.stringify({ front: 'FORM', side: 'TYPE' })),
+  )
+  await page.reload()
   await ready()
   await page.locator('canvas').waitFor({ state: 'visible' })
   assert.equal(await page.locator('.diagram path').count(), 2)
@@ -469,6 +477,14 @@ async function verify(url, offline) {
     })
   await page.waitForTimeout(420)
   if (process.env.CAPTURE) await page.screenshot({ path: output + 'editing.png' })
+  const handle = page.locator('.resizeFrame i').nth(1)
+  await handle.waitFor()
+  const corner = await handle.boundingBox()
+  await drag(corner.x + corner.width / 2, corner.y + corner.height / 2, 26, -32)
+  assert.ok((await currentDesign()).letters['1-1'].scale > 110)
+  await click('Undo')
+  await ready()
+  assert.deepEqual((await currentDesign()).letters, original)
   await click('Pair front color')
   await click('#ed3755')
   const scale = page.getByLabel('Pair scale in %')
@@ -495,6 +511,108 @@ async function verify(url, offline) {
   await page.getByLabel('Show above cut').uncheck()
   await click('Close inspector')
 
+  await click('Insert symbol in front word')
+  await click('Heart')
+  await ready()
+  assert.ok((await currentDesign()).front.includes('♥'))
+  await click('Outer rim')
+  await ready()
+  await click('Add label')
+  await page.getByLabel('Signature or handle').fill('HELLO ❤️')
+  await ready()
+  await click('Top')
+  await ready()
+  await page.waitForTimeout(720)
+  const marks = await currentDesign()
+  assert.equal(marks.labels[0].text, 'HELLO ♥')
+  assert.equal(marks.labels[0].surface, 'top')
+  assert.equal(marks.engraving.surface, 'rim')
+  // Locate the blue label in the middle strip of the top view, excluding the axis widget.
+  await page.getByLabel('Signature or handle').fill('♥')
+  await ready()
+  const center = await page.locator('canvas').boundingBox()
+  const cy = center.y + center.height / 2
+  const png = await page.screenshot({
+    clip: { x: center.x, y: cy - 24, width: center.width, height: 48 },
+  })
+  const blue = await page.evaluate(async (data) => {
+    const img = await createImageBitmap(
+      new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }),
+    )
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d')
+    ctx.drawImage(img, 0, 0)
+    const pixels = ctx.getImageData(0, 0, img.width, img.height).data
+    let sum = 0,
+      count = 0
+    for (let i = 0; i < pixels.length; i += 4)
+      if (pixels[i + 2] > 210 && pixels[i] < 105 && pixels[i + 1] < 150) {
+        sum += (i / 4) % img.width
+        count++
+      }
+    return sum / count / img.width
+  }, png.toString('base64'))
+  assert.ok(blue > 0 && blue < 0.5)
+  const markX = center.x + center.width * blue
+  await drag(markX, cy, center.width * 0.4, 0)
+  const offset = (await currentDesign()).labels[0].x
+  assert.ok(offset > 60, 'Second label moved independently to ' + offset)
+  assert.equal((await currentDesign()).engraving.x, marks.engraving.x)
+  await click('Delete label')
+  await ready()
+  assert.equal((await currentDesign()).labels.length, 0)
+  await click('Top')
+  await ready()
+  await click('Add label')
+  await page.getByLabel('Signature or handle').fill('Second')
+  await ready()
+  await click('Delete label')
+  await ready()
+  assert.equal((await currentDesign()).labels.length, 0)
+  await page.getByLabel('Lift in mm').fill('0')
+  await page.getByLabel('Lift in mm').press('Enter')
+  await ready()
+  await click('Fluted')
+  await ready()
+  assert.equal((await currentDesign()).texture, 'fluted')
+  await click('Support color')
+  await click('#ed3755')
+  assert.equal((await currentDesign()).lift, 0)
+  assert.equal((await currentDesign()).supportColor, '#ed3755')
+  if (!offline) {
+    await page.goto(url)
+    await page.locator('#flip').waitFor()
+    assert.equal(await page.locator('#front').innerText(), 'L♥VE')
+    await page.getByRole('button', { name: 'Next example' }).click()
+    assert.equal(await page.locator('#front').innerText(), 'HOLA')
+    await click('Previous example')
+    assert.equal(await page.locator('#front').innerText(), 'L♥VE')
+    await page.getByRole('button', { name: 'Rotate example' }).click()
+    await page.waitForTimeout(1400)
+    assert.ok(await page.locator('#fallback').isHidden())
+    await page.getByRole('button', { name: 'How it works' }).click()
+    await click('Close')
+    await page.locator('#edit').click()
+    await ready()
+    assert.equal(await front.inputValue(), 'L♥VE')
+    assert.equal((await currentDesign()).supportColor, '#ed3755')
+    await page.goto(url)
+    await page.locator('#turn').evaluate((el) =>
+      window.scrollTo({
+        top: el.offsetTop + (el.offsetHeight - window.innerHeight) / 2,
+        behavior: 'instant',
+      }),
+    )
+    await page.waitForFunction(() => Math.abs(document.querySelector('#degrees').valueAsNumber - 45) < 2)
+    await click('Diamonds')
+    await page.waitForFunction(() => document.querySelector('.macro strong').hidden)
+    await page.locator('#finishLink').click()
+    await ready()
+    assert.equal(
+      await page.getByRole('button', { name: 'Diamonds', exact: true }).getAttribute('aria-pressed'),
+      'true',
+    )
+    assert.equal(await page.getByLabel('Signature or handle').inputValue(), 'For you ♥')
+  }
   await page.close()
   console.log(offline ? 'Offline file passed' : 'Web build passed')
 }

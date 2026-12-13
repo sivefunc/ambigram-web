@@ -1,12 +1,13 @@
 import type { CrossSection, Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d'
 import type { Font } from 'opentype.js'
 import { glyphReader, layout, type Letter } from './layout'
-import { attachmentPoints, branchSupports } from './supports'
+import { attachmentPoints, branchSupports, islandAnchor } from './supports'
 import { inspectMesh } from './print'
+import { textureRim } from './texture'
 import { engrave } from './engraving'
 import type { Components } from './sections'
 import { distribute, pedestal } from './distribution'
-import type { Shape, Model } from './model'
+import { autoDiameter, labelsOf, type Shape, type Model } from './model'
 
 // Convex hull of inset rings makes printable chamfers on both edges.
 function rim(rx: number, ry: number, z: number, inset: number, kind: Shape['base']): Vec3[] {
@@ -62,7 +63,8 @@ export function build(
     const word = (s: string) => layout(s, read, p.spacing, p.height)
     const solids: Manifold[] = []
     const components: Components = { letters: [], posts: [] }
-    let preview: Omit<NonNullable<Model['mark']>, 'center'> | undefined
+    const previews: Omit<NonNullable<Model['mark']>, 'center'>[] = []
+    const cuts = new Map<number, number>()
     const supportIds = new Map<number, number>()
     const owners = new Map<number, number>()
     const sources = new Map<number, number>()
@@ -109,7 +111,6 @@ export function build(
       s = Math.sin(angle)
     let moved = false,
       markSize = 0,
-      cutId = -1,
       rimAngle = angle
     const cells = original.map(([a, b], i) => {
       const edit = p.letters[matches[i].id]
@@ -140,12 +141,50 @@ export function build(
       const plate = keep(
         M.hull([...ring(0, bevel), ...ring(bevel, 0), ...ring(t - bevel, 0), ...ring(t, bevel)]),
       )
-      const carved = engrave(lib, font, p, plate, ring(0, 0), rx, ry, bevel, keep)
-      preview = carved.preview
-      markSize = carved.size
-      cutId = carved.id
-      rimAngle += carved.angle
-      components.base = keep(keep(carved.solid.rotate(0, 0, (angle * 180) / Math.PI)).translate(x, y, 0))
+      let surface = plate
+      const labels = labelsOf(p)
+      if (labels.some((m) => m.text.trim())) {
+        const blank = plate.getMesh()
+        const cover = { vertices: blank.vertProperties, indices: blank.triVerts }
+        const face = ring(0, bevel),
+          edge = ring(0, 0)
+        for (const [index, engraving] of labels.entries()) {
+          if (!engraving.text.trim()) continue
+          const carved = engrave(
+            lib,
+            font,
+            { ...p, engraving },
+            surface,
+            face,
+            cover,
+            index,
+            edge,
+            rx,
+            ry,
+            bevel,
+            keep,
+          )
+          surface = carved.solid
+          if (carved.preview) previews.push(carved.preview)
+          cuts.set(carved.id, index)
+          if (index === 0) {
+            markSize = carved.size
+            rimAngle += carved.angle
+          }
+        }
+      }
+      if (p.texture && p.texture !== 'smooth') {
+        surface = textureRim(
+          lib,
+          surface,
+          ring(0, 0),
+          t,
+          p.texture,
+          previews.filter((m) => labels[m.index].surface === 'rim'),
+          keep,
+        )
+      }
+      components.base = keep(keep(surface.rotate(0, 0, (angle * 180) / Math.PI)).translate(x, y, 0))
       solids.push(components.base)
     }
     for (const [index, [a, b]] of cells.entries()) {
@@ -168,30 +207,34 @@ export function build(
         solids.push(tagged)
         components.posts.push({ pair: index, solid: tagged, kind })
       }
-      if (method === 'pad') {
+      if (method === 'pad' && lift > 0) {
         const inset = Math.min(1.3, a.width / 5, b.width / 5)
         const pad = keep(C.square([a.width - 2 * inset + 0.8, b.width - 2 * inset + 0.8], true))
         const base = keep(keep(pad.offset(inset, 'Round', 2, 24)).extrude(lift + 0.15))
         addSupport(keep(base.translate(a.center, b.center, Math.max(0, t - 0.1))), 'Pad')
       }
-      const anchor = { posts: 0, floating: 0, height: 0, branches: 0 }
+      const diameter = p.autoDiameter ? autoDiameter(p.height * scale) : p.diameter
+      const anchor = { diameter, posts: 0, floating: 0, height: 0, branches: 0 }
       anchors.push(anchor)
       for (const piece of pieces) {
-        const raised = piece.boundingBox().min[2] > 0.001
+        const floor = piece.boundingBox().min[2]
+        const raised = floor > 0.001
         if (method === 'none') {
           if (raised) anchor.floating++
           continue
         }
         if (method === 'pad' && !raised) continue
-        const radius = p.diameter / 2
-        const posts: ReturnType<typeof branchSupports> = attachmentPoints(
-          piece,
-          method === 'pad' ? 'feet' : method,
-          radius,
-        ).map((point) => ({ point }))
+        const radius = diameter / 2
+        const posts: ReturnType<typeof branchSupports> =
+          !raised && lift === 0
+            ? []
+            : attachmentPoints(piece, method === 'pad' ? 'feet' : method, radius).map((point) =>
+                raised && method === 'auto' && lift === 0
+                  ? islandAnchor(joint, point, floor)
+                  : { point },
+              )
         if (method === 'auto') {
           const branches = branchSupports(piece, radius)
-          anchor.branches += branches.length
           posts.push(...branches)
         }
         for (const {
@@ -203,11 +246,13 @@ export function build(
           const contact = from === undefined ? t : bottom + from
           const start = Math.max(0, seat === undefined ? contact - 0.25 : bottom + seat)
           const end = bottom + (top ?? z + Math.min(0.6, radius))
+          if (end <= start || (lift === 0 && bottom + z < t - 0.01)) continue
           const post = keep(M.cylinder(end - start, radius, undefined, 24))
           addSupport(
             keep(post.translate(a.center + px, b.center + py, start)),
             from === undefined ? 'Foot' : 'Branch',
           )
+          if (from !== undefined) anchor.branches++
           anchor.posts++
           anchor.height = Math.max(anchor.height, bottom + z - contact)
         }
@@ -233,7 +278,7 @@ export function build(
       materials.fill(sources.get(id) ?? 2, start, end)
       facePosts.fill(supportIds.get(id) ?? 0, start, end)
       facePairs.fill(owners.get(id) ?? 0, start, end)
-      if (id === cutId) recesses.push([start, end])
+      if (cuts.has(id)) recesses.push([start, end, cuts.get(id)!])
     })
     const bounds = solid.boundingBox()
     const size = bounds.max.map((v, i) => v - bounds.min[i]) as Vec3
@@ -256,12 +301,14 @@ export function build(
         posts: components.posts.map((p) => ({ ...p, solid: copy(p.solid) })),
       })
     }
+    const marks: Model['marks'] = previews.map((preview) => ({
+      ...preview,
+      center: [x - (bbox.max[0] + bbox.min[0]) / 2, y - (bbox.max[1] + bbox.min[1]) / 2],
+    }))
     return {
       facePosts,
-      mark: preview && {
-        ...preview,
-        center: [x - (bbox.max[0] + bbox.min[0]) / 2, y - (bbox.max[1] + bbox.min[1]) / 2],
-      },
+      marks,
+      mark: marks[0],
       markSize,
       recesses,
       rimAngle,

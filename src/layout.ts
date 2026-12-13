@@ -1,3 +1,5 @@
+import { symbols } from './symbols'
+import { symbolPath } from './symbolPath'
 import type { Font } from 'opentype.js'
 import type { Vec2 } from 'manifold-3d'
 
@@ -37,8 +39,10 @@ export function glyphReader(font: Font, height: number) {
     const saved = cache.get(char)
     if (saved) return saved
     const glyphIndex = font.charToGlyphIndex(char)
-    if (!glyphIndex) throw Error('This font has no ' + char + ' glyph. Choose another typeface.')
-    const path = font.glyphs.get(glyphIndex).getPath(0, 0, font.unitsPerEm)
+    const symbol = Object.hasOwn(symbols, char)
+    if (!symbol && !glyphIndex)
+      throw Error('This font has no ' + char + ' glyph. Choose another typeface.')
+    const path = symbol ? symbolPath(char) : font.glyphs.get(glyphIndex).getPath(0, 0, font.unitsPerEm)
     const { x1, x2, y1, y2 } = path.getBoundingBox()
     if (!(x2 > x1 && y2 > y1)) throw Error('This font has no usable outline for ' + char + '.')
     const scale = height / (y2 - y1)

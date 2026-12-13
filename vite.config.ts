@@ -58,6 +58,10 @@ export default defineConfig(({ mode }) => {
     // A classic, inline Blob worker also works under file:// in Chromium.
     worker: { format: offline ? 'iife' : 'es' },
     optimizeDeps: { exclude: ['manifold-3d'] },
-    build: { outDir: offline ? 'standalone' : 'dist', copyPublicDir: false },
+    build: {
+      rolldownOptions: { input: offline ? 'editor/index.html' : ['index.html', 'editor/index.html'] },
+      outDir: offline ? 'standalone' : 'dist',
+      copyPublicDir: false,
+    },
   }
 })

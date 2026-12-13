@@ -92,7 +92,11 @@ self.onmessage = async ({
           model.facePairs.buffer,
           model.facePosts.buffer,
           ...(model.mark
-            ? [model.mark.ink.buffer, model.mark.blank.vertices.buffer, model.mark.blank.indices.buffer]
+            ? [
+                ...model.marks.map((m) => m.ink.buffer),
+                model.mark.blank.vertices.buffer,
+                model.mark.blank.indices.buffer,
+              ]
             : []),
         ],
       },

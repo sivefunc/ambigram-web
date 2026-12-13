@@ -1,3 +1,4 @@
+import { featured, examples } from './samples'
 import { initial, type Design } from './model'
 import { restoreDesign } from './savedDesign'
 
@@ -16,7 +17,7 @@ export type ViewSettings = {
 export type Project = { name: string; design: Design; print: Profile; view: ViewSettings }
 export const defaults: Project = {
   name: 'Untitled design',
-  design: initial,
+  design: examples[featured],
   print: { layerHeight: 0.2, lineWidth: 0.4 },
   view: { mode: '3D', grid: true, azimuth: 0.36, elevation: 0.4, zoom: 1 },
 }
@@ -49,12 +50,20 @@ function isView(v: unknown): v is ViewSettings {
     within(v.azimuth, -2 * Math.PI, 2 * Math.PI)
   )
 }
+const example =
+  typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('example')
+const sample = example !== null && /^\d+$/.test(example) ? examples[+example] : undefined
+export const storageKey = (field: string) =>
+  'ambiform:' + (sample ? 'example-' + example + ':' : '') + field
 export function localProject(): Project {
-  const p = { ...defaults }
+  const p = sample
+    ? { ...defaults, design: sample, name: sample.front + ' / ' + sample.side }
+    : { ...defaults }
   try {
-    p.design = restoreDesign(JSON.parse(localStorage.getItem('ambiform:1') || 'null'))
-    p.name = localStorage.getItem('ambiform:name') || defaults.name
-    const print = JSON.parse(localStorage.getItem('ambiform:print') || 'null')
+    const saved = localStorage.getItem(storageKey('1'))
+    if (saved) p.design = restoreDesign(JSON.parse(saved))
+    p.name = localStorage.getItem(storageKey('name')) || p.name
+    const print = JSON.parse(localStorage.getItem(storageKey('print')) || 'null')
     if (isProfile(print)) p.print = print
   } catch {
     /* Storage can be disabled. */
@@ -88,7 +97,13 @@ export function readProject(text: string): Project {
   if (!isView(view)) throw Error('The project has invalid camera settings.')
   if (!record(raw)) throw Error('Design settings are missing.')
   const d = restoreDesign(raw)
-  for (const field of Object.keys(initial) as (keyof Design)[]) {
+  for (const field of [
+    ...Object.keys(initial),
+    'supportColor',
+    'autoDiameter',
+    'texture',
+    'labels',
+  ] as (keyof Design)[]) {
     if (!(field in raw) && ['letters', 'engraving', 'padding'].includes(field)) continue
     const value = raw[field]
     if (field === 'font' && record(value) && typeof d.font !== 'string') {
@@ -104,7 +119,7 @@ export function readProject(text: string): Project {
     ['spacing', 0.5, 12],
     ['thickness', 2, 14],
     ['diameter', 1, 5],
-    ['lift', 0.66, 10],
+    ['lift', 0, 10],
   ] as const) {
     if (!within(d[key], min, max)) throw Error('Set ' + key + ' between ' + min + ' and ' + max + ' mm.')
   }

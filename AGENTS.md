@@ -11,6 +11,9 @@ Ambiform is a browser editor for two perpendicular readings of one printable sol
 
 ## Where to make changes
 
+- The web showcase lives at `/` in `index.html` and `src/site/`. The web editor lives at `/editor/` and shares `editor/index.html` with the offline build. Regenerate gallery meshes with `bun scripts/previews.ts` after geometry or example changes. `src/samples.ts` defines the new design and the website examples. Keep existing example indices stable for their saved drafts.
+- Use `src/symbols.ts` and `src/symbolPath.ts` for printable symbols. `src/placement.ts` constrains the rotated label ink to the bevel. `src/perimeter.ts` supplies rim coordinates for labels and the modeled finishes in `src/texture.ts`. Preserve the bed footprint and leave room around all rim labels.
+
 - `src/model.ts` defines the design and worker data. Keep saved designs compatible in `src/savedDesign.ts` when settings change. A retired option should fall back individually. Add a regression for the previous value.
 - `src/main.tsx`, `src/editor.tsx` and `src/inspection.tsx` contain the workspace, settings and dialogs. `src/scene.ts` renders the mesh with Three.js.
 - `src/layout.ts` reads OpenType outlines and sets gaps between ink bounds. `src/distribution.ts` assigns ordered pairs. Preserve both readings, repeated internal spaces and the identity of repeated letters. The exhaustive search assumes a 12-character cap.

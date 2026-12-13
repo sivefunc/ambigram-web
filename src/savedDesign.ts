@@ -1,5 +1,8 @@
+import { cleanLabel } from './symbols'
 import {
+  textures,
   baseTypes,
+  maxLabels,
   type LetterEdit,
   type Engraving,
   clean,
@@ -41,26 +44,35 @@ export function restoreDesign(value: unknown): Design {
   }
   if (isFace(saved.font)) d.font = saved.font
   if (known(distributions, saved.distribution)) d.distribution = saved.distribution
+  if (known(textures, saved.texture)) d.texture = saved.texture
   if (baseTypes.includes(saved.base as Design['base'])) d.base = saved.base as Design['base']
   const range = (n: unknown, lo: number, hi: number) => typeof n === 'number' && n >= lo && n <= hi
   if (range(saved.padding, 0, 30)) d.padding = saved.padding as number
-  const mark = saved.engraving as Engraving
-  if (
-    mark &&
-    typeof mark.text === 'string' &&
-    mark.text.length <= 48 &&
-    /^[ -~]*$/.test(mark.text) &&
-    ['top', 'bottom', 'rim'].includes(mark.surface) &&
-    range(mark.size, 1, 15) &&
-    range(mark.depth, 0.2, 1.5) &&
-    range(mark.x, -100, 100) &&
-    range(mark.y, -100, 100) &&
-    range(mark.rotation, -180, 180) &&
-    Object.keys(mark).length === 7
-  )
-    d.engraving = mark
+  function isMark(mark: Engraving) {
+    return !!(
+      mark &&
+      typeof mark.text === 'string' &&
+      mark.text.length <= 48 &&
+      cleanLabel(mark.text) === mark.text &&
+      ['top', 'bottom', 'rim'].includes(mark.surface) &&
+      range(mark.size, 1, 15) &&
+      range(mark.depth, 0.2, 1.5) &&
+      range(mark.x, -100, 100) &&
+      range(mark.y, -100, 100) &&
+      range(mark.rotation, -180, 180) &&
+      (mark.free === undefined || typeof mark.free === 'boolean') &&
+      Object.keys(mark).every((k) =>
+        ['size', 'text', 'rotation', 'depth', 'surface', 'x', 'y', 'free'].includes(k),
+      )
+    )
+  }
+  if (isMark(saved.engraving as Engraving)) d.engraving = saved.engraving as Engraving
+  if (Array.isArray(saved.labels)) d.labels = saved.labels.slice(0, maxLabels - 1).filter(isMark)
+  if (typeof saved.autoDiameter === 'boolean') d.autoDiameter = saved.autoDiameter
   d.letters = {}
   const color = (c: unknown) => c === undefined || (typeof c === 'string' && /^#[a-f0-9]{6}$/i.test(c))
+  if (typeof saved.supportColor === 'string' && color(saved.supportColor))
+    d.supportColor = saved.supportColor
   if (saved.letters && typeof saved.letters === 'object')
     for (const [id, item] of Object.entries(saved.letters)) {
       const l = item as LetterEdit
@@ -79,7 +91,7 @@ export function restoreDesign(value: unknown): Design {
   if (typeof saved.supports === 'boolean') d.supports = saved.supports
   for (const key of ['height', 'spacing', 'thickness', 'diameter', 'lift'] as const) {
     const n = saved[key]
-    if (typeof n === 'number' && Number.isFinite(n) && n > 0) d[key] = n
+    if (typeof n === 'number' && Number.isFinite(n) && (n > 0 || (key === 'lift' && n === 0))) d[key] = n
   }
   if (known(supportTypes, saved.supportType)) d.supportType = saved.supportType
   else if (d.supports && saved.supportType == null) {

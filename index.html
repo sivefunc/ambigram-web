@@ -3,11 +3,153 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#ffffff" />
-    <title>Ambiform — Ambigram Studio</title>
+    <meta name="theme-color" content="#c5e1ec" />
+    <title>Ambiform · Two words, one sculpture</title>
+    <meta
+      name="description"
+      content="Turn two words into a 3D ambigram. Rotate the model, personalize its base, and export your design for 3D printing."
+    />
+    <link rel="canonical" href="https://ambigram.joan.engineer/" />
+    <link rel="icon" href="/src/mark.svg" />
+    <link rel="stylesheet" href="/src/site/home.css" />
   </head>
-  <body style="margin: 0">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <div class="hero" id="top">
+      <header>
+        <a class="brand" href="/"><img src="/src/mark.svg" alt="" width="34" height="34" />Ambiform</a>
+        <nav>
+          <a class="explore" href="#turn">Explore ↓</a>
+          <button id="guide">How it works</button
+          ><a href="/editor/">Open editor <span aria-hidden="true">↗</span></a>
+        </nav>
+      </header>
+      <div class="intro">
+        <section>
+          <h1>Two words, <em>one sculpture.</em></h1>
+          <p>Design a 3D ambigram that reads differently from each side.</p>
+          <a class="start" href="/editor/"
+            >Start designing
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+        </section>
+        <div class="stage">
+          <canvas aria-label="Interactive ambigram. Drag sideways to rotate."></canvas>
+          <div id="fallback" hidden></div>
+        </div>
+        <div class="gallery">
+          <button id="prev" aria-label="Previous example">
+            <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
+          </button>
+          <button id="flip" aria-label="Rotate example">
+            <span id="front"></span
+            ><svg viewBox="0 0 24 24">
+              <path d="M4 9a9 9 0 0 1 16-2l1 2m0-5v5h-5m4 6a9 9 0 0 1-16 2l-1-2m0 5v-5h5" /></svg
+            ><span id="side"></span>
+          </button>
+          <button id="next" aria-label="Next example">
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+          <a id="edit" href="/editor/?example=1">Edit example <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+    <main>
+      <article id="turn">
+        <div class="reader">
+          <div class="prose reveal">
+            <small>01 &nbsp; / &nbsp; The shape</small>
+            <h2>One little <em>turn.</em></h2>
+            <p>
+              Four letters from the front. Six from the side. Scroll or drag to see how HOLA becomes
+              MEXICO in a quarter turn.
+            </p>
+            <a class="textLink" href="/editor/?example=2"
+              >Edit these words <span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <div class="demo">
+            <div class="turntable">
+              <canvas id="rotation" aria-label="Rotate HOLA to read MEXICO"></canvas>
+              <strong class="backup">HOLA</strong>
+            </div>
+            <div class="dial">
+              <button id="hola">HOLA</button
+              ><input
+                id="degrees"
+                type="range"
+                min="0"
+                max="90"
+                value="0"
+                aria-label="Rotation angle in degrees"
+              /><button id="mexico">MEXICO</button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <article id="detail">
+        <div class="prose reveal">
+          <small>02 &nbsp; / &nbsp; The finish</small>
+          <h2>Leave a <em>little note.</em></h2>
+          <p>
+            Engrave a name, a date or a tiny heart. Try a texture around the edge. The grooves and
+            lettering are part of the printable shape.
+          </p>
+          <div id="options" role="group" aria-label="Try a rim texture"></div>
+          <a class="textLink" id="finishLink" href="/editor/?example=3"
+            >Use this finish <span aria-hidden="true">↗</span></a
+          >
+        </div>
+        <div class="macro reveal">
+          <canvas id="closeup" aria-label="Close-up of the engraved rim"></canvas
+          ><strong class="backup">For you ♥</strong>
+        </div>
+      </article>
+      <article id="print">
+        <div class="prose reveal">
+          <small>03 &nbsp; / &nbsp; The print</small>
+          <h2>From pixels <em>to your shelf.</em></h2>
+          <p>
+            Look inside the model layer by layer. Check for unsupported strokes, then export a 3MF or STL
+            to review in your slicer.
+          </p>
+          <a class="start" href="/editor/">Create your ambigram <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+    </main>
+    <footer>
+      <a class="brand" href="#top"><img src="/src/mark.svg" alt="" width="28" height="28" />Ambiform</a>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+    <dialog>
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2>How it works</h2>
+      <h3>Choose two words</h3>
+      <p>
+        They can have different lengths. Ambiform pairs the letters and intersects their shapes at a
+        right angle.
+      </p>
+      <h3>Turn the sculpture</h3>
+      <p>
+        Drag the preview to see both readings. In the editor, drag a letter or pull a corner to resize
+        it. Add a message on the base.
+      </p>
+      <h3>Make a print</h3>
+      <p>
+        Review the layer checks, export 3MF or STL and check the toolpaths in your slicer. Save a JSON
+        project for later edits.
+      </p>
+      <a href="/editor/" class="start">Open editor →</a>
+    </dialog>
+    <script type="module" src="/src/site/home.ts"></script>
   </body>
 </html>

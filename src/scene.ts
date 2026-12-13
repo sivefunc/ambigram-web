@@ -5,7 +5,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import { paint } from './paint'
 import { cutaway, type Cut } from './cutaway'
 import { inscription, beginMove, target, type Grab, type Drop } from './drag'
-import { plainLetter, type Design, type Model } from './model'
+import { labelsOf, plainLetter, type Design, type Model } from './model'
 
 export type Command =
   'top' | 'bottom' | 'rim' | 'fit' | 'front' | 'side' | 'home' | 'in' | 'out' | 'turn' | 'stop'
@@ -21,6 +21,7 @@ export function createScene(
   onCrop: (v: boolean) => void,
   onPick: (id: string | null, post: number) => void,
   onDrop: (result: Drop) => void,
+  onLabel: (index: number) => void,
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -50,26 +51,70 @@ export function createScene(
   const ao = occlusion(material)
   const mesh = new T.Mesh(new T.BufferGeometry(), material)
   mesh.castShadow = mesh.receiveShadow = true
-  const box = new T.Box3Helper(new T.Box3(), 0x3866ca)
-  box.visible = false
-  scene.add(mesh, box)
-  let active: string | null = null
+  scene.add(mesh)
+  const frameElement = canvas.parentElement!.querySelector<HTMLElement>('.resizeFrame')!
+  let active: string | null = null,
+    labelIndex = 0
+  let corners: { x: number; y: number; cursor: string; delta: [number, number] }[] = []
   function select(id: string | null) {
     active = id
-    const index = model?.pairIds.indexOf(id ?? '') ?? -1
-    box.box.makeEmpty()
-    if (model && index >= 0) {
-      const point = new T.Vector3()
-      for (let i = 0; i < model.indices.length; i++) {
-        if (model.facePairs[Math.floor(i / 3)] === index + 1)
-          box.box.expandByPoint(point.fromArray(model.positions, model.indices[i] * 3))
-      }
-    }
-    box.visible = !cut && !box.box.isEmpty()
-    if (box.visible) box.box.expandByScalar(0.35)
     request()
   }
-
+  function handles(scale: number) {
+    corners = []
+    const owner = model?.pairIds.indexOf(active ?? '') ?? -1
+    frameElement.hidden = true
+    if (!model || owner < 0 || cut || showTop || hand || (preview && !grab?.corner)) return
+    const attr = mesh.geometry.getAttribute('position')
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity
+    const point = new T.Vector3()
+    for (let i = 0; i < model.facePairs.length; i++) {
+      if (model.facePairs[i] !== owner + 1 || model.facePosts[i]) continue
+      for (let j = 3 * i; j < 3 * i + 3; j++) {
+        point.fromBufferAttribute(attr, j).project(camera)
+        const x = ((1 + point.x) * width) / 2,
+          y = ((1 - point.y) * height) / 2
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x)
+        maxY = Math.max(maxY, y)
+      }
+    }
+    if (!Number.isFinite(minX)) return
+    const x0 = minX - 7,
+      y0 = minY - 7,
+      x1 = maxX + 7,
+      y1 = maxY + 7
+    frameElement.hidden = false
+    Object.assign(frameElement.style, {
+      left: x0 + 'px',
+      top: y0 + 'px',
+      width: x1 - x0 + 'px',
+      height: y1 - y0 + 'px',
+    })
+    frameElement.dataset.scale = (drop?.scale ?? design?.letters[active!]?.scale ?? 100) + '%'
+    for (const x of [x0, x1])
+      for (const y of [y0, y1]) {
+        corners.push({
+          x,
+          y,
+          cursor: (x === x0) === (y === y0) ? 'nwse-resize' : 'nesw-resize',
+          delta: [(2 * x - x0 - x1) / (2 * scale), (y0 + y1 - 2 * y) / (2 * scale)],
+        })
+      }
+  }
+  function corner(e: PointerEvent) {
+    if (!editable || !active || cut || hand) return
+    const rect = canvas.getBoundingClientRect()
+    return corners.find(
+      (p) =>
+        Math.hypot(p.x + rect.left - e.clientX, p.y + rect.top - e.clientY) <
+        (e.pointerType === 'touch' ? 22 : 13),
+    )
+  }
   const floor = new T.Mesh(
     new T.PlaneGeometry(2800, 2800),
     new T.ShaderMaterial({
@@ -157,10 +202,16 @@ export function createScene(
   }
   function surface() {
     clearTop()
-    if (!showTop || cut || preview || !model?.mark || design?.engraving.surface !== 'top') return
-    const handle = { id: null, post: -1, hit: new T.Vector3() }
+    if (!showTop || cut || preview || !model?.mark || !design) return
+    const labels = labelsOf(design)
+    // An edited label can disappear before the worker returns the new mesh.
+    if (
+      model.marks.some((m) => !labels[m.index]) ||
+      !labels.some((m) => m.surface === 'top' && m.text.trim())
+    )
+      return
+    const handle = { id: null, label: labelIndex, post: -1, hit: new T.Vector3() }
     topPreview = beginMove(handle, model, design, mesh, scene, az, el)
-    topPreview.move(0, 0, new T.Ray())
     mesh.visible = false
   }
   function inspect(state: Cut | null) {
@@ -198,7 +249,7 @@ export function createScene(
       }
       detail = state.detail ? slice.target : undefined
       level = slice.z
-      mesh.visible = box.visible = false
+      mesh.visible = false
       cut.update(state)
     }
     request()
@@ -291,6 +342,7 @@ export function createScene(
     shade.visible = !cut && !showTop && el > 0.01
     shade.material.opacity = Math.min(1, el * 5)
     renderer.render(scene, camera)
+    handles(scale)
     const axes = canvas.parentElement?.querySelectorAll<SVGGElement>('[data-axis]')
     ;[
       [c, -s * sin],
@@ -378,7 +430,9 @@ export function createScene(
         const aligned = cmd === 'rim' || cmd === 'top' || cmd === 'bottom'
         const [a, e] = aligned
           ? [
-              (cmd === 'rim' ? model?.rimAngle : model?.angle) ?? 0,
+              cmd === 'rim' && model
+                ? model.angle + (model.marks.find((m) => m.index === labelIndex)?.angle ?? 0)
+                : (model?.angle ?? 0),
               cmd === 'top' ? 1.57 : cmd === 'bottom' ? -1.57 : 0,
             ]
           : cmd === 'home'
@@ -420,6 +474,8 @@ export function createScene(
   }
   function pick(e: PointerEvent) {
     if (!model || !design || cut || !editable) return null
+    const handle = corner(e)
+    if (handle && active) return { id: active, post: -1, hit: new T.Vector3(), corner: handle.delta }
     const direction = ray(e)
     if (topPreview) {
       const point = direction.intersectPlane(new T.Plane(up, -design.thickness), new T.Vector3())
@@ -475,10 +531,21 @@ export function createScene(
         onDrop(drop)
         // Keep the preview in place until the new solid arrives.
         if (model && design) {
-          const prev = drop.id === null ? design.engraving : (design.letters[drop.id] ?? plainLetter)
-          if (drop.x === prev.x && drop.y === prev.y) resetMove()
+          const prev =
+            drop.id === null
+              ? labelsOf(design)[drop.label ?? 0]
+              : (design.letters[drop.id] ?? plainLetter)
+          if (
+            drop.x === prev.x &&
+            drop.y === prev.y &&
+            (drop.scale === undefined || ('scale' in prev && drop.scale === prev.scale))
+          )
+            resetMove()
         }
-      } else if (click) onPick(grab?.id ?? null, grab?.post ?? -1)
+      } else if (click) {
+        if (grab?.label !== undefined) onLabel(grab.label)
+        onPick(grab?.id ?? null, grab?.post ?? -1)
+      }
     }
     pointers.delete(e.pointerId)
     grab = null
@@ -494,7 +561,8 @@ export function createScene(
     const point = pointers.get(e.pointerId)
     if (!point) {
       if (e.pointerType === 'mouse' && !pointers.size)
-        canvas.style.cursor = hand || e.shiftKey ? 'move' : pick(e) ? 'move' : ''
+        canvas.style.cursor =
+          hand || e.shiftKey ? 'move' : (corner(e)?.cursor ?? (pick(e) ? 'move' : ''))
       return
     }
     const dx = e.clientX - point[0],
@@ -510,7 +578,7 @@ export function createScene(
           topPreview = undefined
         }
         preview = beginMove(grab, model, design, mesh, scene, az, el)
-        box.visible = false
+        canvas.style.cursor = grab.corner ? (corner(e)?.cursor ?? 'nwse-resize') : 'grabbing'
       }
       const unit = (camera.right - camera.left) / width
       drop = preview.move((e.clientX - origin[0]) * unit, (origin[1] - e.clientY) * unit, ray(e))
@@ -544,7 +612,13 @@ export function createScene(
       design = d
       editable = ready
     },
+    setLabel: (index: number) => {
+      labelIndex = index
+      if (showTop && !preview) surface()
+      request()
+    },
     setPan: (enabled: boolean) => {
+      request()
       hand = enabled
       canvas.style.cursor = enabled ? 'move' : ''
     },
@@ -580,7 +654,7 @@ export function createScene(
       preview?.reset()
       topPreview?.reset()
       cut?.dispose()
-      box.dispose()
+
       observer.disconnect()
       cancelAnimationFrame(frame)
       mesh.geometry.dispose()

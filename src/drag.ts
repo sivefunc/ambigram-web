@@ -1,9 +1,16 @@
 import * as T from 'three'
-import { perimeter } from './engraving'
-import { plainLetter, type Design, type Model } from './model'
+import { perimeter } from './perimeter'
+import { clampLabel } from './placement'
+import { plainLetter, labelsOf, type MarkSurface, type Design, type Model } from './model'
 
-export type Drop = { id: string | null; x: number; y: number }
-export type Grab = { id: string | null; post: number; hit: T.Vector3 }
+export type Drop = { id: string | null; x: number; y: number; label?: number; scale?: number }
+export type Grab = {
+  id: string | null
+  post: number
+  hit: T.Vector3
+  label?: number
+  corner?: [number, number]
+}
 const clamp = T.MathUtils.clamp
 const snap = (v: number, limit: number) => Math.round(clamp(v, -limit, limit) * 10) / 10
 function atFace(m: Model, d: Design, p: T.Vector3) {
@@ -26,46 +33,53 @@ export function target(
     point = hit.point
   if (pair) return { id: m.pairIds[pair - 1], post: m.facePosts[i] - 1, hit: point }
   if (!m.mark) return null
-  return inscription(
-    m,
-    d,
-    point,
-    pixel,
-    m.recesses.some(([start, end]) => i >= start && i < end),
-  )
+  return inscription(m, d, point, pixel, m.recesses.find(([start, end]) => i >= start && i < end)?.[2])
 }
 export function inscription(
   m: Model,
   d: Design,
   point: T.Vector3,
   pixel: number,
-  recess = false,
+  recess?: number,
 ): Grab | null {
-  const grab = { id: null, post: -1, hit: point }
-  if (recess) return grab
-  const { travel, width, ring } = m.mark!,
-    mark = d.engraving
-  const [u, v, z] = atFace(m, d, point),
-    x = (mark.x * travel[0]) / 100,
-    y = (mark.y * travel[1]) / 100
-  const pad = Math.min(2, 4 * pixel)
-  if (mark.surface === 'rim') {
-    if (Math.abs(z) > d.thickness / 2 - 0.01) return null
-    const edge = perimeter(ring)
-    return Math.abs(edge.wrap(edge.nearest(u, v) - x)) <= width / 2 + pad &&
-      Math.abs(z - y) <= m.markSize / 2 + pad
-      ? grab
-      : null
+  const labels = labelsOf(d)
+  const [u, v, z] = atFace(m, d, point)
+  for (const entry of m.marks) {
+    const mark = labels[entry.index]
+    if (!mark) continue
+    const grab = { id: null, post: -1, hit: point, label: entry.index }
+    if (recess !== undefined) {
+      if (recess === entry.index) return grab
+      continue
+    }
+    const {
+      width,
+      ring,
+      offset: [x, y],
+    } = entry
+    const pad = Math.min(2, 4 * pixel)
+    if (mark.surface === 'rim') {
+      if (Math.abs(z) > d.thickness / 2 - 0.01) continue
+      const edge = perimeter(ring)
+      if (
+        Math.abs(edge.wrap(edge.nearest(u, v) - x)) <= width / 2 + pad &&
+        Math.abs(z - y) <= entry.size / 2 + pad
+      )
+        return grab
+      continue
+    }
+    const sign = mark.surface === 'top' ? 1 : -1
+    if (Math.abs(z * sign - d.thickness / 2) > 0.01) continue
+    const a = (mark.rotation * Math.PI) / 180,
+      c = Math.cos(a),
+      s = Math.sin(a)
+    if (
+      Math.abs((u - x) * c + (v * sign - y) * s) <= width / 2 + pad &&
+      Math.abs((v * sign - y) * c - (u - x) * s) <= entry.size / 2 + pad
+    )
+      return grab
   }
-  const sign = mark.surface === 'top' ? 1 : -1
-  if (Math.abs(z * sign - d.thickness / 2) > 0.01) return null
-  const a = (mark.rotation * Math.PI) / 180,
-    c = Math.cos(a),
-    s = Math.sin(a)
-  return Math.abs((u - x) * c + (v * sign - y) * s) <= width / 2 + pad &&
-    Math.abs((v * sign - y) * c - (u - x) * s) <= m.markSize / 2 + pad
-    ? grab
-    : null
+  return null
 }
 
 // Invert the orthographic projection on the horizontal build plane.
@@ -95,17 +109,38 @@ export function beginMove(
       if (m.facePairs[i] === owner) indices.push(i * 3, i * 3 + 1, i * 3 + 2)
     const c = Math.cos(m.angle),
       s = Math.sin(m.angle)
-    function translate(x: number, y: number) {
+    const [l, b, r, t] = m.pairBounds[owner - 1]
+    const cx = (l + r) / 2,
+      cy = (b + t) / 2
+    const floor = d.base === 'none' ? 0 : d.thickness
+    const lift = d.supports && (d.overrides[id] ?? d.supportType) !== 'none' ? d.lift : 0
+    const bottom = floor + lift - Math.min(0.34, (floor + lift) * 0.25)
+    function translate(x: number, y: number, factor = 1) {
       const dx = x * c - y * s,
         dy = x * s + y * c
       for (const i of indices) {
-        const j = m.indices[i] * 3
-        attr.setXY(i, m.positions[j] + dx, m.positions[j + 1] + dy)
+        const j = m.indices[i] * 3,
+          px = m.positions[j],
+          py = m.positions[j + 1],
+          pz = m.positions[j + 2]
+        attr.setXYZ(
+          i,
+          px + dx + (px - cx) * (factor - 1),
+          py + dy + (py - cy) * (factor - 1),
+          pz + Math.max(0, pz - bottom) * (factor - 1),
+        )
       }
       attr.needsUpdate = true
     }
     return {
       move(right: number, up: number) {
+        if (grab.corner) {
+          const [a, b] = grab.corner
+          const factor = 1 + (a * right + b * up) / (a * a + b * b)
+          const scale = clamp(Math.round(original.scale * factor), 40, 180)
+          translate(0, 0, scale / original.scale)
+          return { id, x: original.x, y: original.y, scale }
+        }
         const [u, v] = planarDelta(right, up, az, el, m.angle)
         const x = snap(original.x + u, 40),
           y = snap(original.y + v, 40)
@@ -115,8 +150,10 @@ export function beginMove(
       reset: () => translate(0, 0),
     }
   }
-  const { ring, travel, center, blank, ink } = m.mark!
-  const mark = d.engraving,
+  const all = labelsOf(d)
+  const selected = m.marks.find((entry) => entry.index === grab.label) ?? m.mark!
+  const { ring, travel, center, blank, offset, limits } = selected
+  const mark = all[selected.index],
     edge = perimeter(ring),
     rim = mark.surface === 'rim',
     sign = mark.surface === 'bottom' ? -1 : 1
@@ -138,27 +175,59 @@ export function beginMove(
       polygonOffsetUnits: -1,
     }),
   )
-  const geo = new T.BufferGeometry(),
-    attr = new T.BufferAttribute(new Float32Array((ink.length / 2) * 3), 3)
-  geo.setAttribute('position', attr)
-  const label = new T.Mesh(
-    geo,
-    new T.MeshBasicMaterial({
-      color: 0x3261f5,
-      side: T.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-      polygonOffsetUnits: -3,
-    }),
-  )
-  label.frustumCulled = false
-  group.add(base, label)
+  group.add(base)
   scene.add(group)
-  const angle = (mark.rotation * Math.PI) / 180,
-    c = Math.cos(angle),
-    s = Math.sin(angle)
-  const pct = (origin: number, delta: number, range: number) =>
-    range < 1e-6 ? origin : snap(origin + (100 * delta) / range, 100)
+  function preview(entry: MarkSurface) {
+    const item = all[entry.index]
+    const { ink } = entry
+    const geo = new T.BufferGeometry(),
+      attr = new T.BufferAttribute(new Float32Array((ink.length / 2) * 3), 3)
+    geo.setAttribute('position', attr)
+    const label = new T.Mesh(
+      geo,
+      new T.MeshBasicMaterial({
+        color: entry === selected ? 0x3261f5 : 0x505872,
+        side: T.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
+      }),
+    )
+    label.frustumCulled = false
+    group.add(label)
+    const angle = (item.rotation * Math.PI) / 180,
+      c = Math.cos(angle),
+      s = Math.sin(angle)
+    const direction = item.surface === 'bottom' ? -1 : 1
+    function position(x: number, y: number) {
+      for (let i = 0; i < ink.length; i += 2) {
+        const u = ink[i],
+          v = ink[i + 1]
+        if (item.surface === 'rim') {
+          const p: [number, number, number] = [u, v, 0.06]
+          edge.bend(p, x, d.thickness / 2 + y, 0)
+          attr.setXYZ(i / 2, ...p)
+        } else
+          attr.setXYZ(
+            i / 2,
+            x + u * c - v * s,
+            direction * (y + u * s + v * c),
+            direction > 0 ? d.thickness + 0.02 : -0.02,
+          )
+      }
+      attr.needsUpdate = true
+    }
+    position(...entry.offset)
+    return {
+      position,
+      dispose() {
+        geo.dispose()
+        label.material.dispose()
+      },
+    }
+  }
+  const overlays = m.marks.map(preview),
+    moving = overlays[m.marks.indexOf(selected)]
   return {
     move(right: number, up: number, ray: T.Ray) {
       let [dx, dy] = planarDelta(right, up, az, el, m.angle)
@@ -189,36 +258,17 @@ export function beginMove(
           ? ray.origin.z + distance * ray.direction.z - grab.hit.z
           : up / Math.max(0.15, Math.cos(el))
       }
-      const x = rim
-        ? snap((edge.wrap((mark.x * travel[0]) / 100 + dx) / travel[0]) * 100, 100)
-        : pct(mark.x, dx, travel[0])
-      const y = pct(mark.y, dy, travel[1])
-      const offset = (x * travel[0]) / 100,
-        level = (y * travel[1]) / 100
-      for (let i = 0; i < ink.length; i += 2) {
-        const u = ink[i],
-          v = ink[i + 1]
-        if (rim) {
-          const p: [number, number, number] = [u, v, 0.06]
-          edge.bend(p, offset, d.thickness / 2 + level, 0)
-          attr.setXYZ(i / 2, ...p)
-        } else
-          attr.setXYZ(
-            i / 2,
-            offset + u * c - v * s,
-            sign * (level + u * s + v * c),
-            sign > 0 ? d.thickness + 0.02 : -0.02,
-          )
-      }
-      attr.needsUpdate = true
-      return { id, x, y }
+      const [u, v] = clampLabel(rim ? edge.wrap(offset[0] + dx) : offset[0] + dx, offset[1] + dy, limits)
+      const x = +clamp((u / travel[0]) * 100, -100, 100).toFixed(4)
+      const y = travel[1] > 1e-6 ? +clamp((v / travel[1]) * 100, -100, 100).toFixed(4) : 0
+      moving.position((x * travel[0]) / 100, (y * travel[1]) / 100)
+      return { id, x, y, label: selected.index }
     },
     reset() {
       scene.remove(group)
       cover.dispose()
-      geo.dispose()
       base.material.dispose()
-      label.material.dispose()
+      overlays.forEach((o) => o.dispose())
     },
   }
 }

@@ -1,0 +1,49 @@
+{
+  "format": "ambiform",
+  "version": 1,
+  "name": "For you",
+  "design": {
+    "front": "L♥VE",
+    "side": "AMOR",
+    "font": "inter",
+    "height": 32,
+    "spacing": 3,
+    "base": "capsule",
+    "padding": 0,
+    "engraving": {
+      "text": "For you ♥",
+      "surface": "rim",
+      "size": 4.5,
+      "depth": 0.5,
+      "x": 0,
+      "y": 0,
+      "rotation": 0
+    },
+    "letters": {},
+    "thickness": 12,
+    "distribution": "auto",
+    "supports": true,
+    "supportType": "auto",
+    "overrides": {},
+    "lift": 0,
+    "diameter": 2.4,
+    "colors": [
+      "#d84632",
+      "#14634f",
+      "#fff0d6"
+    ],
+    "autoDiameter": true,
+    "texture": "fluted"
+  },
+  "print": {
+    "layerHeight": 0.2,
+    "lineWidth": 0.4
+  },
+  "view": {
+    "mode": "3D",
+    "grid": true,
+    "azimuth": 0.36,
+    "elevation": 0.4,
+    "zoom": 1
+  }
+}
