@@ -1,0 +1,55 @@
+{
+  "format": "ambiform",
+  "version": 1,
+  "name": "Studio",
+  "design": {
+    "front": "AA",
+    "side": "BB",
+    "font": "archivo-black",
+    "height": 32,
+    "spacing": 3,
+    "base": "capsule",
+    "padding": 0,
+    "engraving": {
+      "text": "Made by @X",
+      "surface": "rim",
+      "size": 4,
+      "depth": 0.5,
+      "x": 0,
+      "y": 0,
+      "rotation": 0
+    },
+    "letters": {
+      "1-1": {
+        "x": 3,
+        "y": -2,
+        "scale": 110,
+        "front": "#00aa77",
+        "side": "#381874"
+      }
+    },
+    "thickness": 8,
+    "distribution": "auto",
+    "supports": true,
+    "supportType": "auto",
+    "overrides": {},
+    "lift": 4,
+    "diameter": 2.4,
+    "colors": [
+      "#ff582b",
+      "#3459ea",
+      "#f5f3ed"
+    ]
+  },
+  "print": {
+    "layerHeight": 0.2,
+    "lineWidth": 0.4
+  },
+  "view": {
+    "mode": "3D",
+    "grid": true,
+    "azimuth": 0.78,
+    "elevation": 0.19,
+    "zoom": 1
+  }
+}

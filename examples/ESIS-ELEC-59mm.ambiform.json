@@ -1,0 +1,51 @@
+{
+  "format": "ambiform",
+  "version": 1,
+  "name": "ESIS-ELEC 59 mm",
+  "design": {
+    "front": "ESIS",
+    "side": "ELEC",
+    "font": {
+      "id": "advent-pro",
+      "family": "Advent Pro",
+      "weight": 900
+    },
+    "height": 59,
+    "spacing": 12,
+    "base": "ellipse",
+    "padding": 0,
+    "engraving": {
+      "text": "",
+      "surface": "rim",
+      "size": 3,
+      "depth": 0.5,
+      "x": 0,
+      "y": 0,
+      "rotation": 0
+    },
+    "letters": {},
+    "thickness": 14,
+    "distribution": "auto",
+    "supports": true,
+    "supportType": "auto",
+    "overrides": {},
+    "lift": 1.76,
+    "diameter": 2.4,
+    "colors": [
+      "#ff582b",
+      "#3459ea",
+      "#f5f3ed"
+    ]
+  },
+  "print": {
+    "layerHeight": 0.2,
+    "lineWidth": 0.4
+  },
+  "view": {
+    "mode": "3D",
+    "grid": true,
+    "azimuth": 0.36,
+    "elevation": 0.4,
+    "zoom": 1
+  }
+}

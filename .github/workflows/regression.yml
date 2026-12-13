@@ -1,0 +1,21 @@
+name: Ambiform regression checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  geometry-and-editor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx --yes oxlint@1.97.0 --deny-warnings src tests vite.config.ts
+      - run: npx prettier --check 'src/**/*.{ts,tsx,css}' 'tests/**/*.{ts,mjs}' vite.config.ts
+      - run: npm run check
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run tests/roundtrip.py
