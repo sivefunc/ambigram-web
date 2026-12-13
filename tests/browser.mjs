@@ -45,11 +45,13 @@ async function verify(url, offline) {
       await route.fulfill({ json: items, headers: { 'access-control-allow-origin': '*' } })
     })
     await page.route('https://cdn.jsdelivr.net/fontsource/**', async (route) => {
-      network.push(route.request().url())
+      const requestURL = route.request().url()
+      network.push(requestURL)
+      const family = requestURL.includes('advent-pro@') ? 'advent-pro' : 'nunito'
       await route.fulfill({
-        path: route.request().url().includes('advent-pro@')
-          ? 'tests/fixtures/fonts/advent-pro.woff'
-          : 'tests/fixtures/fonts/nunito.woff',
+        path: fileURLToPath(
+          import.meta.resolve(`@fontsource/${family}/files/${family}-latin-900-normal.woff`),
+        ),
         contentType: 'font/woff',
         headers: { 'access-control-allow-origin': '*' },
       })
@@ -62,8 +64,8 @@ async function verify(url, offline) {
       localStorage.setItem(
         'ambiform:1',
         JSON.stringify({
-          front: 'ESIS',
-          side: 'ELEC',
+          front: 'OSOS',
+          side: 'BLOC',
           font: 'archivo-black',
           distribution: 'compact',
         }),
@@ -87,8 +89,8 @@ async function verify(url, offline) {
     if (errors.length) throw Error(errors.join('\n'))
     throw e
   })
-  assert.equal(await front.inputValue(), 'ESIS')
-  assert.equal(await side.inputValue(), 'ELEC')
+  assert.equal(await front.inputValue(), 'OSOS')
+  assert.equal(await side.inputValue(), 'BLOC')
   assert.equal(await page.getByLabel('Compare distributions').innerText(), 'Auto')
   await click('Help')
   await click('Restore example')
@@ -361,10 +363,10 @@ async function verify(url, offline) {
   if (!offline) {
     await page.setViewportSize({ width: 1400, height: 875 })
     await click('Import JSON')
-    await picker.setInputFiles('tests/fixtures/projects/ESIS-ELEC.ambiform.json')
+    await picker.setInputFiles('tests/fixtures/projects/thin-strokes.ambigram.json')
     await click('Open project')
     await ready()
-    assert.equal(await front.inputValue(), 'ESIS')
+    assert.equal(await front.inputValue(), 'OSOS')
     assert.equal(await typeface.innerText(), 'Advent Pro Black')
     await editPair(3)
     await page.getByText(/including 3 inside the letter/).waitFor()
@@ -373,16 +375,16 @@ async function verify(url, offline) {
     await click('Zoom in')
     await page.getByRole('button', { name: 'Fit model' }).waitFor()
     await page.waitForTimeout(380)
-    if (process.env.CAPTURE) await page.screenshot({ path: output + 'esis-zoom.png' })
+    if (process.env.CAPTURE) await page.screenshot({ path: output + 'strokes-zoom.png' })
     await click('Fit model')
     await page.getByRole('button', { name: 'Fit model' }).waitFor({ state: 'hidden' })
     await click('Print checks')
     await page.getByRole('img', { name: 'First thin layer from above' }).waitFor()
     assert.match(await page.locator('dialog').innerText(), /4 spots are too narrow/)
-    if (process.env.CAPTURE) await page.screenshot({ path: output + 'esis-checks.png' })
+    if (process.env.CAPTURE) await page.screenshot({ path: output + 'strokes-checks.png' })
     await click('Close')
     await click('Import JSON')
-    await picker.setInputFiles('tests/fixtures/projects/ESIS-ELEC-59mm.ambiform.json')
+    await picker.setInputFiles('tests/fixtures/projects/inner-posts.ambigram.json')
     await click('Open project')
     await ready()
     await editPair(3)

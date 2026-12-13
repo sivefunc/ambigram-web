@@ -1,15 +1,11 @@
 {
-  "format": "ambiform",
+  "format": "ambigram",
   "version": 1,
-  "name": "ESIS-ELEC",
+  "name": "OSOS / BLOC · thick strokes",
   "design": {
-    "front": "ESIS",
-    "side": "ELEC",
-    "font": {
-      "id": "advent-pro",
-      "family": "Advent Pro",
-      "weight": 900
-    },
+    "front": "OSOS",
+    "side": "BLOC",
+    "font": "barlow-condensed",
     "height": 32,
     "spacing": 3,
     "base": "rectangle",

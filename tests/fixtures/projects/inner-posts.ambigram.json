@@ -1,10 +1,10 @@
 {
-  "format": "ambiform",
+  "format": "ambigram",
   "version": 1,
-  "name": "SESISDSD-ELEC",
+  "name": "OSOS / BLOC · inner posts",
   "design": {
-    "front": "SESISDSD",
-    "side": "ELEC",
+    "front": "OSOS",
+    "side": "BLOC",
     "font": {
       "id": "advent-pro",
       "family": "Advent Pro",
@@ -30,7 +30,7 @@
     "supportType": "auto",
     "overrides": {},
     "lift": 1.76,
-    "diameter": 5,
+    "diameter": 2.4,
     "colors": [
       "#ff582b",
       "#3459ea",

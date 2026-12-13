@@ -1,10 +1,10 @@
 {
-  "format": "ambiform",
+  "format": "ambigram",
   "version": 1,
-  "name": "ESIS-ELEC 59 mm",
+  "name": "STARDUST / ECHO · unequal words",
   "design": {
-    "front": "ESIS",
-    "side": "ELEC",
+    "front": "STARDUST",
+    "side": "ECHO",
     "font": {
       "id": "advent-pro",
       "family": "Advent Pro",
@@ -30,7 +30,7 @@
     "supportType": "auto",
     "overrides": {},
     "lift": 1.76,
-    "diameter": 2.4,
+    "diameter": 5,
     "colors": [
       "#ff582b",
       "#3459ea",

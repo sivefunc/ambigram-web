@@ -47,6 +47,8 @@ After the full local run, use `URL=https://ambigram.joan.engineer/ bun run e2e` 
 
 ## Regression data
 
+The glyph sweep uses six offline fonts and 15 Google Fonts from pinned Fontsource development packages. Advent Pro adds a separate case for thin strokes and support joints. After installation, the tests read these files locally. The editor loads [online fonts](editor.md#fonts-and-privacy) on demand.
+
 Add a small case to [cases.ts](../tests/cases.ts) or a focused test. Put anonymized versioned projects in [fixtures/projects](../tests/fixtures/projects/). Tests compare intended outlines to projected areas and check triangle orientation, material visibility and serialized topology.
 
 The [geometry baselines](../tests/golden.json) allow 0.02 mm dimensional and 0.1% volume variation. Inspect the change in both views before intentionally regenerating them with `bun tests/golden.ts`. Review the diff before committing.

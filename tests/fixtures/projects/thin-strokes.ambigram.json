@@ -1,11 +1,15 @@
 {
-  "format": "ambiform",
+  "format": "ambigram",
   "version": 1,
-  "name": "ESIS-ELEC-Barlow",
+  "name": "OSOS / BLOC · thin strokes",
   "design": {
-    "front": "ESIS",
-    "side": "ELEC",
-    "font": "barlow-condensed",
+    "front": "OSOS",
+    "side": "BLOC",
+    "font": {
+      "id": "advent-pro",
+      "family": "Advent Pro",
+      "weight": 900
+    },
     "height": 32,
     "spacing": 3,
     "base": "rectangle",

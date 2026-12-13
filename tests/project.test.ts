@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parse } from 'opentype.js'
+import { testFont } from './testFont'
 import Module, { type Manifold } from 'manifold-3d'
 import { defaults, projectJSON, readProject, type Project } from '../src/project'
 import { build } from '../src/geometry'
@@ -59,16 +59,16 @@ test('invalid project files fail before state is applied', () => {
 
 const lib = await Module()
 lib.setup()
-const advent = parse(Uint8Array.from(readFileSync('tests/fixtures/fonts/advent-pro.woff')).buffer)
-const example = readProject(readFileSync('tests/fixtures/projects/ESIS-ELEC.ambiform.json', 'utf8'))
-test('ESIS / ELEC matches the screenshot, identifies the thin pairs and keeps all layer starts supported', () => {
+const advent = testFont('advent-pro')
+const example = readProject(readFileSync('tests/fixtures/projects/thin-strokes.ambigram.json', 'utf8'))
+test('OSOS / BLOC identifies the thin pairs and keeps all layer starts supported', () => {
   let solid: Manifold | undefined
   const m = build(lib, advent, example.design, (s) => (solid = s))
   assert.ok(solid)
   try {
     assert.deepEqual(
       m.size.map((x) => +x.toFixed(1)),
-      [105.3, 101.4, 47.4],
+      [116, 108.7, 47.4],
     )
     assert.equal(m.parts, 1)
     assert.equal(m.floating, 0)
@@ -132,9 +132,8 @@ test('both caps of all four internal Advent Pro posts are inside the letter', ()
     }
   }
 })
-test('Barlow project resolves the four thin regions with the same print profile', async () => {
-  const { testFont } = await import('./testFont')
-  const p = readProject(readFileSync('tests/fixtures/projects/ESIS-ELEC-Barlow.ambiform.json', 'utf8'))
+test('Barlow project resolves the four thin regions with the same print profile', () => {
+  const p = readProject(readFileSync('tests/fixtures/projects/thick-strokes.ambigram.json', 'utf8'))
   assert.deepEqual(p.print, example.print)
   const m = build(lib, testFont(p.design.font), p.design, (s) => {
     try {

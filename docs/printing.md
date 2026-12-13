@@ -29,8 +29,8 @@ Blue shows the letters, teal the supports and gray the base. Orange marks overla
 
 The worker measures intersections before merging the solids. **Joint measurements** reports the shared volume in mm³ and the percentage of the post cross section inside the letter or base. Overlap height spans the lowest and highest points of the joint. On curves, depth varies across the post. Cuts normally sample layer centers. A jump to a thin joint can use its exact midpoint.
 
-- [S × C at 59 mm](../tests/fixtures/projects/ESIS-ELEC-59mm.ambiform.json) · Select pair 4 and Inner post 1. At layer 302 with 0.2 mm layers, about 2.364 mm² overlaps the letter at 60.3 mm.
-- [S × E with two joints](../tests/fixtures/projects/SESISDSD-ELEC.ambiform.json) · Select the first pair and its inner post. Its lower overlap spans 2.81 mm vertically and its upper overlap spans 1.65 mm. Switch to **Foot → Base** to inspect the plate connection.
+- [S × C at 59 mm](../tests/fixtures/projects/inner-posts.ambigram.json) · Select pair 4 and Inner post 1. At layer 302 with 0.2 mm layers, about 2.364 mm² overlaps the letter at 60.3 mm.
+- [STARDUST / ECHO · S × E with two joints](../tests/fixtures/projects/unequal-words.ambigram.json) · Select the first pair and its inner post. Its lower overlap spans 2.81 mm vertically and its upper overlap spans 1.65 mm. Switch to **Foot → Base** to inspect the plate connection.
 
 ## Read the checks
 
@@ -46,7 +46,7 @@ The scan assumes an upright print on a flat bed. It can miss narrow tips, partia
 
 **Try it.** For A / B in Archivo Black at 32 mm, set 4 mm lift and 2.4 mm posts. With 0.2 mm layers and 0.4 mm lines, Center leaves both legs starting in air. A corner leaves one. Auto adds two posts and clears both starts.
 
-With the same profile, [ESIS / ELEC](../tests/fixtures/projects/ESIS-ELEC.ambiform.json) has four thin regions across S × L and S × C, starting at layer 118, 23.5 mm above the bed. The count includes repeated occurrences across layers. The [Barlow version](../tests/fixtures/projects/ESIS-ELEC-Barlow.ambiform.json) clears them. Changing the line width in the editor changes the estimate only.
+With the same profile, [OSOS / BLOC](../tests/fixtures/projects/thin-strokes.ambigram.json) has four thin regions across S × L and S × C, starting at layer 118, 23.5 mm above the bed. The count includes repeated occurrences across layers. The [Barlow version](../tests/fixtures/projects/thick-strokes.ambigram.json) clears them. Changing the line width in the editor changes the estimate only.
 
 ## Export formats
 

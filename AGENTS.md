@@ -8,7 +8,7 @@ This is the shared source of project decisions for coding agents. See [Contribut
 - Start new drafts with **AMOR / LOVE**, using a regular O. Keep VIVA / VENEZUELA and L♥VE / AMOR as separate examples. Preserve the `amor` and `viva` query keys and numeric example IDs.
 - The showcase uses drag and scroll to turn real models, an editor walkthrough and studio renders of editable designs. Respect reduced motion and keep the presentation free of mascots.
 - Prefer direct manipulation for letter pairs and inscriptions. Keep 3D layer inspection with the selected pair. At zero lift, Auto may add posts inside a letter. Treat print checks as estimates.
-- Keep words and geometry on the device. Fetch the font catalog and individual font files on demand. The six bundled fonts must work offline.
+- Keep words and geometry on the device. Fetch Google Fonts through Fontsource on demand. The six bundled fonts must work offline. For additional test fonts, pin Fontsource development packages and keep their binaries out of Git.
 
 ## Before editing
 

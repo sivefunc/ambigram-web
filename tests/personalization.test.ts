@@ -68,9 +68,9 @@ for (const base of baseTypes) {
     }
   })
 }
-test('59 mm ESIS example has three double-ended branch joints in the last letter', () => {
+test('59 mm OSOS example has three double-ended branch joints in the last letter', () => {
   const { design } = readProject(
-    readFileSync('tests/fixtures/projects/ESIS-ELEC-59mm.ambiform.json', 'utf8'),
+    readFileSync('tests/fixtures/projects/inner-posts.ambigram.json', 'utf8'),
   )
   let api: ReturnType<typeof inspectComponents> | undefined
   const m = build(lib, testFont('advent-pro'), design, undefined, (pieces) => {
@@ -80,7 +80,7 @@ test('59 mm ESIS example has three double-ended branch joints in the last letter
   try {
     assert.deepEqual(
       m.size.map((v) => +v.toFixed(1)),
-      [215.2, 205.2, 74.4],
+      [242.9, 224, 74.4],
     )
     const list = api.joints()
     assert.equal(list.length, 8)
@@ -151,7 +151,7 @@ test('shared projects restore the camera, colors, transforms and engraving and r
 
 test('S × E shows both post ends and a cropped base that follows the selected pair', () => {
   const { design } = readProject(
-    readFileSync('tests/fixtures/projects/SESISDSD-ELEC.ambiform.json', 'utf8'),
+    readFileSync('tests/fixtures/projects/unequal-words.ambigram.json', 'utf8'),
   )
   let api: ReturnType<typeof inspectComponents> | undefined
   const m = build(lib, testFont('advent-pro'), design, undefined, (parts) => {
