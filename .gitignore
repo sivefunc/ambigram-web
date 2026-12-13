@@ -7,3 +7,7 @@ standalone
 .dev.vars*
 .env
 .env.*
+/output/
+*.zip
+*.3mf
+*.stl

@@ -14,7 +14,7 @@ import { inspectComponents } from '../src/sections'
 const lib = await Module()
 lib.setup()
 const font = testFont(initial.font)
-const studio = readProject(readFileSync('examples/Studio.ambiform.json', 'utf8'))
+const studio = readProject(readFileSync('tests/fixtures/projects/Studio.ambiform.json', 'utf8'))
 
 test('individual repeated letters own separate materials, kept in 3MF and OBJ', () => {
   const d = studio.design
@@ -69,7 +69,9 @@ for (const base of baseTypes) {
   })
 }
 test('59 mm ESIS example has three double-ended branch joints in the last letter', () => {
-  const { design } = readProject(readFileSync('examples/ESIS-ELEC-59mm.ambiform.json', 'utf8'))
+  const { design } = readProject(
+    readFileSync('tests/fixtures/projects/ESIS-ELEC-59mm.ambiform.json', 'utf8'),
+  )
   let api: ReturnType<typeof inspectComponents> | undefined
   const m = build(lib, testFont('advent-pro'), design, undefined, (pieces) => {
     api = inspectComponents(lib, pieces)
@@ -148,7 +150,9 @@ test('shared projects restore the camera, colors, transforms and engraving and r
 })
 
 test('S × E shows both post ends and a cropped base that follows the selected pair', () => {
-  const { design } = readProject(readFileSync('examples/SESISDSD-ELEC.ambiform.json', 'utf8'))
+  const { design } = readProject(
+    readFileSync('tests/fixtures/projects/SESISDSD-ELEC.ambiform.json', 'utf8'),
+  )
   let api: ReturnType<typeof inspectComponents> | undefined
   const m = build(lib, testFont('advent-pro'), design, undefined, (parts) => {
     api = inspectComponents(lib, parts)

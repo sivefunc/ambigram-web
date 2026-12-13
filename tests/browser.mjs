@@ -360,7 +360,7 @@ async function verify(url, offline) {
   if (!offline) {
     await page.setViewportSize({ width: 1400, height: 875 })
     await click('Import JSON')
-    await picker.setInputFiles('examples/ESIS-ELEC.ambiform.json')
+    await picker.setInputFiles('tests/fixtures/projects/ESIS-ELEC.ambiform.json')
     await click('Open project')
     await ready()
     assert.equal(await front.inputValue(), 'ESIS')
@@ -381,7 +381,7 @@ async function verify(url, offline) {
     if (process.env.CAPTURE) await page.screenshot({ path: output + 'esis-checks.png' })
     await click('Close')
     await click('Import JSON')
-    await picker.setInputFiles('examples/ESIS-ELEC-59mm.ambiform.json')
+    await picker.setInputFiles('tests/fixtures/projects/ESIS-ELEC-59mm.ambiform.json')
     await click('Open project')
     await ready()
     await editPair(3)
@@ -412,7 +412,7 @@ async function verify(url, offline) {
   }
   await page.setViewportSize({ width: 1400, height: 875 })
   await click('Import JSON')
-  await picker.setInputFiles('examples/Studio.ambiform.json')
+  await picker.setInputFiles('tests/fixtures/projects/Studio.ambiform.json')
   await click('Open project')
   await ready()
   const currentDesign = () => page.evaluate(() => JSON.parse(localStorage['ambiform:1']))
@@ -623,6 +623,10 @@ async function verify(url, offline) {
     await click('Turn the sculpture')
     assert.equal(await page.locator('#turn').getAttribute('data-reading'), 'front')
     assert.equal(await page.locator('.portraits a').count(), 3)
+    const collection = await page.locator('.pack').getAttribute('href')
+    const archive = await page.request.get(new URL(collection, url).href)
+    assert.equal(archive.status(), 200)
+    assert.deepEqual(await archive.body(), readFileSync('dist/Ambigram-collection.zip'))
     const canonical = await page.locator('link[rel=canonical]').getAttribute('href')
     assert.equal(canonical, 'https://ambigram.joan.engineer/')
     assert.equal(

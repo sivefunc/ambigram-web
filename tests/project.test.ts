@@ -60,7 +60,7 @@ test('invalid project files fail before state is applied', () => {
 const lib = await Module()
 lib.setup()
 const advent = parse(Uint8Array.from(readFileSync('tests/fixtures/fonts/advent-pro.woff')).buffer)
-const example = readProject(readFileSync('examples/ESIS-ELEC.ambiform.json', 'utf8'))
+const example = readProject(readFileSync('tests/fixtures/projects/ESIS-ELEC.ambiform.json', 'utf8'))
 test('ESIS / ELEC matches the screenshot, identifies the thin pairs and keeps all layer starts supported', () => {
   let solid: Manifold | undefined
   const m = build(lib, advent, example.design, (s) => (solid = s))
@@ -134,7 +134,7 @@ test('both caps of all four internal Advent Pro posts are inside the letter', ()
 })
 test('Barlow project resolves the four thin regions with the same print profile', async () => {
   const { testFont } = await import('./testFont')
-  const p = readProject(readFileSync('examples/ESIS-ELEC-Barlow.ambiform.json', 'utf8'))
+  const p = readProject(readFileSync('tests/fixtures/projects/ESIS-ELEC-Barlow.ambiform.json', 'utf8'))
   assert.deepEqual(p.print, example.print)
   const m = build(lib, testFont(p.design.font), p.design, (s) => {
     try {

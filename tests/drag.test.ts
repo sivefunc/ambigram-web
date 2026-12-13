@@ -11,7 +11,7 @@ import { perimeter } from '../src/engraving'
 
 const lib = await Module()
 lib.setup()
-const { design } = readProject(readFileSync('examples/Studio.ambiform.json', 'utf8'))
+const { design } = readProject(readFileSync('tests/fixtures/projects/Studio.ambiform.json', 'utf8'))
 const m = build(lib, testFont(design.font), design)
 
 test('a grab stays under the cursor across camera rotations and below the plate', () => {
