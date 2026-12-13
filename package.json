@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "deploy:check": "bun run build && bunx wrangler@4.173.1 deploy --dry-run",
-    "deploy": "bun run build && bunx wrangler@4.173.1 deploy",
+    "build:cloudflare": "bunx oxlint@1.97.0 --deny-warnings src tests vite.config.ts && bun run build",
     "e2e": "node tests/browser.mjs",
     "offline": "tsc --noEmit && vite build --mode offline",
     "sweep": "tsx tests/sweep.ts",

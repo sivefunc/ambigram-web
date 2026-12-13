@@ -37,5 +37,5 @@ Run the checks relevant to the change from the project root.
 
 ## Publishing
 
-- GitHub `ambigram-web` tracks `main`. Cloudflare serves only `dist/` through the `ambigram-web` Worker. Follow [Deployment](README.md#deployment) for dry runs, publishing and rollback.
+- GitHub `ambigram-web` tracks `main`. Use Cloudflare Workers Builds with the `ambigram-web` Worker to publish `dist/` on pushes to `main`. Keep local deployments to dry runs. Follow [Deployment](README.md#deployment) for dry runs, publishing and rollback.
 - After sample changes, regenerate the download bundle with `bun scripts/studio.ts` and rebuild the affected renders. Run `blender -b --factory-startup -t 6 -P scripts/studio.py -- share` to refresh only the social preview.
