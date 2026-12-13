@@ -1,6 +1,8 @@
 # Ambigram
 
-Make a two-word sculpture with perpendicular readings. Open **standalone/Ambigram.html** in a modern browser for a self-contained offline editor. The web build can also run from any static host. Geometry generation, design settings and export processing stay on this device. The optional online font library uses Fontsource and jsDelivr. WebGL 2 enables orbiting. The two vector projections and exports also work without WebGL.
+[Showcase](https://ambigram.joan.engineer/) · [Open editor](https://ambigram.joan.engineer/editor/) · [AMOR / LOVE](https://ambigram.joan.engineer/editor/?example=amor) · [Print examples](https://ambigram.joan.engineer/Ambigram-collection.zip)
+
+Make a two-word sculpture with perpendicular readings. Run `bun run offline` and open **standalone/Ambigram.html** in a modern browser for a self-contained offline editor. The web build can also run from any static host. Geometry generation, design settings and export processing stay on this device. The optional online font library uses Fontsource and jsDelivr. WebGL 2 enables orbiting. The two vector projections and exports also work without WebGL.
 
 ## Website and editor
 
@@ -144,7 +146,19 @@ npm run dev
 | npm run test:watch | Re-run tests during development |
 | npm run sweep | Check all 13,986 unordered character/font combinations at 32 mm against known disconnected pairs |
 | npm run check | Run both test suites, both builds and browser checks. Set CHROMIUM_PATH if Chrome or Chromium is installed elsewhere. |
-| uv run tests/roundtrip.py | After the browser checks, independently read the A/B downloads using trimesh and strict lib3mf |
+| uv run tests/roundtrip.py | After the browser checks, validate the A/B downloads and all five 3MF models in the showcase ZIP using trimesh and strict lib3mf |
 | npm run bench | Measure 70 warm geometry builds including projections, excluding rendering, startup and editor debounce |
 
 The regression workflow checks Oxlint and Prettier in addition to the test suites. It runs on pushes and pull requests in GitHub repositories with Actions enabled. Cases in tests/cases.ts cover the 21 pinned font fixtures, unlike lengths, spaces, counters, extremes, bases and all known floating islands. Tests compare silhouettes with the intended outlines using symmetric area difference. They also check oriented edges, nonzero triangles, visibility by material and serialized topology. The original Balanced layout and pad dimension and volume baselines in tests/golden.json allow 0.02 mm and 0.1% respectively. Only regenerate them with `npx tsx tests/golden.ts` following an intentional geometry change and inspect the diff.
+
+## Deployment
+
+The [GitHub repository](https://github.com/ambigram-web) uses `main`. Pushes run the regression workflow. Publish separately with Cloudflare Workers Static Assets. [wrangler.jsonc](wrangler.jsonc) targets only `ambigram.joan.engineer` on the `ambigram-web` Worker. It serves the two HTML entries at `/` and `/editor/`. A missing asset should return a 404.
+
+1. Install with `bun install --frozen-lockfile`. Run the [development checks](#development) and review any gallery changes.
+2. Run `bun run deploy:check` to rebuild and validate the upload locally.
+3. For an authorized release, check the target account with `bunx wrangler@4.173.1 whoami`. If needed, run `bunx wrangler@4.173.1 login` and select the account managing the custom domain. Keep credentials outside Git.
+4. Run `bun run deploy` from the reviewed revision. The script rebuilds and publishes only `dist/`. The standalone editor, tests and local drafts stay out of the upload.
+5. Verify the [showcase](https://ambigram.joan.engineer/), [editor](https://ambigram.joan.engineer/editor/), [examples ZIP](https://ambigram.joan.engineer/Ambigram-collection.zip) and [crawler guide](https://ambigram.joan.engineer/llms.txt). Use a fresh browser context to check AMOR / LOVE and a working 3D model. Keep existing drafts intact.
+
+To recover a previous release, check Cloudflare's deployment history for `ambigram-web` and roll back to the last verified version. Recheck both pages and the ZIP.

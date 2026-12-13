@@ -6,6 +6,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "deploy:check": "bun run build && bunx wrangler@4.173.1 deploy --dry-run",
+    "deploy": "bun run build && bunx wrangler@4.173.1 deploy",
     "e2e": "node tests/browser.mjs",
     "offline": "tsc --noEmit && vite build --mode offline",
     "sweep": "tsx tests/sweep.ts",

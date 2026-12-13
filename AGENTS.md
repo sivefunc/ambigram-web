@@ -2,6 +2,8 @@
 
 Ambigram is a browser editor for two perpendicular readings of one printable solid. Keep the web and offline versions working from the same source. See [README.md](README.md) for user controls, export formats and print assumptions.
 
+Preserve AMOR / LOVE as the default and VIVA / VENEZUELA as its own example.
+
 ## Local development
 
 - Use Bun with `bun install --frozen-lockfile`. Keep Node available for Vite tooling and the Chromium harness. CI also runs `npm ci`, so update both lockfiles when dependencies change.
@@ -32,3 +34,8 @@ Run the checks relevant to the change from the project root.
 - `bun run build` type-checks and builds the web app. `bun run offline` builds the single-file editor. Run both before `bun run e2e`. Set `CHROMIUM_PATH` when Chromium is outside the paths in `tests/browser.mjs`.
 - `bun run check:bun` runs the unit tests, full font and glyph sweep, both builds and browser checks. The npm counterpart is `npm run check`.
 - For export changes, run `uv run tests/roundtrip.py` after the browser tests. This independently checks the generated downloads with trimesh and lib3mf.
+
+## Publishing
+
+- GitHub `ambigram-web` tracks `main`. Cloudflare serves only `dist/` through the `ambigram-web` Worker. Follow [Deployment](README.md#deployment) for dry runs, publishing and rollback.
+- After sample changes, regenerate the download bundle with `bun scripts/studio.ts` and rebuild the affected renders. Run `blender -b --factory-startup -t 6 -P scripts/studio.py -- share` to refresh only the social preview.

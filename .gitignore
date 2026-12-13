@@ -3,3 +3,7 @@ dist
 .DS_Store
 test-results
 standalone
+.wrangler/
+.dev.vars*
+.env
+.env.*
