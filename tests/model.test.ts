@@ -324,13 +324,17 @@ test('reused letter intersections build the same solid as a fresh one after ever
       ].join(' ')
     }).sort()
   const saved: Joints = new Map()
-  for (const edit of edits) {
-    const shape = { ...p, ...edit }
-    const fresh = build(lib, testFace(shape.font), shape)
-    const reused = build(lib, testFace(shape.font), shape, undefined, undefined, saved)
-    assert.deepEqual(surface(reused), surface(fresh))
-    assert.deepEqual(reused.anchors, fresh.anchors)
+  try {
+    for (const edit of edits) {
+      const shape = { ...p, ...edit }
+      const fresh = build(lib, testFace(shape.font), shape)
+      const reused = build(lib, testFace(shape.font), shape, undefined, undefined, saved)
+      assert.deepEqual(surface(reused), surface(fresh))
+      assert.deepEqual(reused.anchors, fresh.anchors)
+    }
+    // Only the letters of the last build stay in memory.
+    assert.ok(saved.size > 0 && [...saved.keys()].every((key) => /"[OSAM]","[OSAM]"/.test(key)))
+  } finally {
+    for (const { joint, pieces } of saved.values()) for (const obj of [joint, ...pieces]) obj.delete()
   }
-  // Only the letters of the last build stay in memory.
-  assert.ok(saved.size > 0 && [...saved.keys()].every((key) => /"[OSAM]","[OSAM]"/.test(key)))
 })
