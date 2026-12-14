@@ -8,4 +8,6 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none",
   },
+  // Branch builds need this block to publish a preview. Production ignores it.
+  "previews": {},
 }

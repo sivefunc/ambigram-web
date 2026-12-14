@@ -21,6 +21,8 @@ Use [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/
 
 The [build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/) supplies Bun. The explicit install selects the Bun lockfile even though npm CI also has a lockfile. Linting, type checking and the Vite build must succeed before Cloudflare runs the deploy command. Only `dist/` is served. Keep credentials out of Git.
 
+Other branches run `npx wrangler preview`, which publishes the branch at its own public, unindexed URL. The empty `previews` block in [wrangler.jsonc](../wrangler.jsonc) enables it. Production is unaffected.
+
 ## Publish and verify
 
 Once connected, push to `main`. Check for **Workers Builds: ambigram-web** on the pushed commit and inspect the build in Cloudflare. If only GitHub Actions appears, check the app's repository access and the Worker's build connection. Use `bun run deploy:check` for a local dry run. Production releases go through Workers Builds.
