@@ -5,7 +5,7 @@ import { testFont } from './testFont'
 import Module, { type Vec2 } from 'manifold-3d'
 import { strFromU8, unzipSync } from 'fflate'
 import { corpus, islands } from './cases'
-import { build } from '../src/geometry'
+import { build, type Joints } from '../src/geometry'
 import { initial, clean, fonts, type Shape, type Model } from '../src/model'
 import { layout, glyphReader, pairs } from '../src/layout'
 import { encode } from '../src/export'
@@ -276,3 +276,41 @@ for (const supportType of ['auto', 'pad', 'left', 'right', 'center'] as const) {
     assert.equal(model.parts, 1)
   })
 }
+
+test('reused letter intersections build the same solid as a fresh one after every edit', () => {
+  // Repeated pairs share characters, so their faces must still belong to separate letters.
+  const p: Shape = { ...initial, front: 'AMA', side: 'ANA', supports: true, lift: 2 }
+  const edits: Partial<Shape>[] = [
+    {},
+    { letters: { '1-1': { scale: 100, x: 3, y: -2 } } },
+    { letters: { '0-0': { scale: 140, x: 0, y: 0 } } },
+    { thickness: 8, engraving: { ...initial.engraving, text: 'HOLA' } },
+    { letterTexture: 'pleats', letters: { '2-2': { scale: 80, x: 1, y: 1 } } },
+    { letterTexture: 'pleats', spacing: 5 },
+    { height: 24 },
+    { side: 'OSO' },
+  ]
+  // Order varies with the IDs of the source solids. Compare each face with its owners.
+  const surface = ({ positions: v, indices: f, ...m }: Model) =>
+    Array.from(m.materials, (material, i) => {
+      const corners = [0, 1, 2].map((k) => v.slice(3 * f[3 * i + k], 3 * f[3 * i + k] + 3).join())
+      const first = corners.indexOf([...corners].sort()[0])
+      return [
+        ...corners.slice(first),
+        ...corners.slice(0, first),
+        material,
+        m.facePairs[i],
+        m.facePosts[i],
+      ].join(' ')
+    }).sort()
+  const saved: Joints = new Map()
+  for (const edit of edits) {
+    const shape = { ...p, ...edit }
+    const fresh = build(lib, testFace(shape.font), shape)
+    const reused = build(lib, testFace(shape.font), shape, undefined, undefined, saved)
+    assert.deepEqual(surface(reused), surface(fresh))
+    assert.deepEqual(reused.anchors, fresh.anchors)
+  }
+  // Only the letters of the last build stay in memory.
+  assert.ok(saved.size > 0 && [...saved.keys()].every((key) => /"[OSAM]","[OSAM]"/.test(key)))
+})

@@ -45,12 +45,18 @@ function rim(rx: number, ry: number, z: number, inset: number, kind: Shape['base
   return points
 }
 
+// Letter intersections depend on the characters and their texture, never on their position.
+// Keep those of the last build so that moving a letter or editing the base reuses them.
+type Joint = { joint: Manifold; pieces: Manifold[]; islands: number; ids: [number, number] }
+export type Joints = Map<string, Joint>
+
 export function build(
   lib: ManifoldToplevel,
   font: Font,
   p: Shape,
   retain?: (solid: Manifold) => void,
   retainPieces?: (parts: Components) => void,
+  saved?: Joints,
 ): Model {
   const { CrossSection: C, Manifold: M } = lib
   const pool: (Manifold | CrossSection)[] = []
@@ -58,6 +64,7 @@ export function build(
     pool.push(x)
     return x
   }
+  const used = new Set<string>()
   try {
     const read = glyphReader(font, p.height)
     const word = (s: string) => layout(s, read, p.spacing, p.height)
@@ -79,28 +86,38 @@ export function build(
         ? letterPrism(section(g), depth + 2, p, scale, keep)
         : keep(section(g).extrude(depth + 2, 0, 0, 1, true))
       const face = keep(ext.rotate(90, 0, axis * 90))
-      const tagged = keep(face.asOriginal())
-      // The opposing extrusion cuts the visible face of this view.
-      sources.set(tagged.originalID(), 1 - axis)
-      return tagged
+      return keep(face.asOriginal())
     }
-    const joints = new Map<
-      string,
-      { joint: Manifold; pieces: Manifold[]; islands: number; ids: number[] }
-    >()
-    function intersection(a: Letter, b: Letter, scale = 0) {
-      const key = a.center + ':' + b.center + ':' + scale
-      const cached = joints.get(key)
-      if (cached) return cached
+    const joints = new Map<string, Joint>()
+    const repeats = new Map<string, number>()
+    const plain = JSON.stringify([p.font, p.height])
+    const textured = JSON.stringify([plain, p.letterTexture, p.pitch, p.relief, p.spacing])
+    function cut(a: Letter, b: Letter, scale: number): Joint {
       const u = prism(a, b.width, 0, scale),
         v = prism(b, a.width, 1, scale)
-      const joint = keep(u.intersect(v))
-      const pieces = joint.decompose().map(keep)
+      const own = saved ? <T>(x: T) => x : keep
+      const joint = own(u.intersect(v))
+      const pieces = joint.decompose().map((piece) => own(piece))
       const islands = joint.isEmpty()
         ? Infinity
         : pieces.filter((piece) => piece.boundingBox().min[2] > 0.001).length
-      const result = { joint, pieces, islands, ids: [u.originalID(), v.originalID()] }
-      joints.set(key, result)
+      return { joint, pieces, islands, ids: [u.originalID(), v.originalID()] }
+    }
+    function intersection(a: Letter, b: Letter, scale = 0) {
+      const position = a.center + ':' + b.center + ':' + scale
+      const cached = joints.get(position)
+      if (cached) return cached
+      // Number repeated letters. Each pair needs its own IDs to own its faces.
+      const kind = JSON.stringify([scale ? textured : plain, a.char, b.char, scale])
+      const count = repeats.get(kind) ?? 0
+      repeats.set(kind, count + 1)
+      const key = kind + count
+      const result = saved?.get(key) ?? cut(a, b, scale)
+      used.add(key)
+      saved?.set(key, result)
+      joints.set(position, result)
+      // The opposing extrusion cuts the visible face of this view.
+      result.ids.forEach((id, axis) => sources.set(id, 1 - axis))
       return result
     }
     const {
@@ -351,5 +368,10 @@ export function build(
     }
   } finally {
     for (const obj of pool.reverse()) obj.delete()
+    for (const [key, { joint, pieces }] of saved ?? [])
+      if (!used.has(key)) {
+        saved!.delete(key)
+        for (const obj of [joint, ...pieces]) obj.delete()
+      }
   }
 }
