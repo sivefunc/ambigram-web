@@ -8,7 +8,7 @@ import { corpus, islands } from './cases'
 import { build, type Joints } from '../src/geometry'
 import { initial, clean, fonts, type Shape, type Model } from '../src/model'
 import { layout, glyphReader, pairs } from '../src/layout'
-import { encode } from '../src/export'
+import { encode, decimal } from '../src/export'
 
 const baselines: Record<string, number[]> = JSON.parse(readFileSync('tests/golden.json', 'utf8'))
 const lib = await Module()
@@ -219,6 +219,17 @@ test('STL triangle coordinates and normals match the preview', () => {
       assert.equal(get(j + 3), m.positions[3 * m.indices[3 * i + Math.floor(j / 3)] + (j % 3)])
   }
 })
+test('exported decimals are short and read back as the same 32-bit value', () => {
+  for (const [value, text] of [
+    [12.3, '12.3'],
+    [-0.1, '-0.1'],
+    [0, '0'],
+    [60, '60'],
+  ] as const)
+    assert.equal(decimal(Math.fround(value)), text)
+  for (const value of [1 / 3, -123.456789, 1e-7, 3.4e-12, 99999.99, 8388607.5])
+    assert.equal(Math.fround(+decimal(Math.fround(value))), Math.fround(value))
+})
 test('3MF millimetres, topology and material indices survive packaging', () => {
   const m = make()
   const files = unzipSync(encode('3mf', m, initial))
@@ -227,7 +238,11 @@ test('3MF millimetres, topology and material indices survive packaging', () => {
   const xml = strFromU8(files['3D/3dmodel.model'])
   assert.match(xml, /unit="millimeter"/)
   for (const color of initial.colors) assert.ok(xml.includes(color.toUpperCase()))
-  assert.equal(xml.match(/<vertex /g)?.length, m.positions.length / 3)
+  const vertices = Array.from(xml.matchAll(/<vertex x="(\S+)" y="(\S+)" z="(\S+)"/g))
+  assert.deepEqual(
+    Float32Array.from(vertices.flatMap((v) => v.slice(1).map(Number))),
+    Float32Array.from(m.positions),
+  )
   const triangles = Array.from(
     xml.matchAll(/<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)" pid="1" p1="(\d+)"/g),
   )
@@ -247,6 +262,11 @@ test('OBJ links three materials and SVG contains both scaled silhouettes', () =>
   const text = strFromU8(obj['ambigram.obj'])
   assert.ok(text.includes('mtllib colors.mtl'))
   assert.equal(text.match(/^f /gm)?.length, m.indices.length / 3)
+  const vertices = Array.from(text.matchAll(/^v (\S+) (\S+) (\S+)$/gm))
+  assert.deepEqual(
+    Float32Array.from(vertices.flatMap((v) => v.slice(1).map(Number))),
+    Float32Array.from(m.positions),
+  )
   for (const [i, name] of ['Front', 'Side', 'Base'].entries()) {
     assert.ok(text.includes('usemtl ' + name))
     assert.ok(strFromU8(obj['colors.mtl']).includes('newmtl ' + name))

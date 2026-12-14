@@ -9,6 +9,16 @@ export const formats = {
   svg: ['SVG views', 'Two flat silhouettes · ZIP'],
 } as const
 export type Format = keyof typeof formats
+// Meshes hold 32-bit floats. Write the fewest decimals that read back as the same value.
+export function decimal(v: number) {
+  for (let scale = 1e3; scale <= 1e8; scale *= 10) {
+    const short = Math.round(v * scale) / scale
+    if (Math.fround(short) === v) return String(short)
+  }
+  return String(v)
+}
+// The default level takes up to twice as long to save another 3%.
+const compression = { level: 4 } as const
 function stl({ positions: v, indices: f }: Model) {
   const bytes = new Uint8Array(84 + (50 * f.length) / 3)
   const data = new DataView(bytes.buffer)
@@ -57,7 +67,8 @@ function threeMF(mesh: Model, d: Design) {
   })
   model += '</basematerials><object id="2" type="model" pid="1" pindex="0"><mesh><vertices>'
   for (let i = 0; i < v.length; i += 3)
-    model += '<vertex x="' + v[i] + '" y="' + v[i + 1] + '" z="' + v[i + 2] + '"/>'
+    model +=
+      '<vertex x="' + decimal(v[i]) + '" y="' + decimal(v[i + 1]) + '" z="' + decimal(v[i + 2]) + '"/>'
   model += '</vertices><triangles>'
   for (let i = 0; i < f.length; i += 3)
     model +=
@@ -71,7 +82,7 @@ function threeMF(mesh: Model, d: Design) {
       m[i / 3] +
       '"/>'
   model += '</triangles></mesh></object></resources><build><item objectid="2"/></build></model>'
-  return zipSync({
+  const files = {
     '[Content_Types].xml': strToU8(
       xml +
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
@@ -81,13 +92,15 @@ function threeMF(mesh: Model, d: Design) {
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
     ),
     '3D/3dmodel.model': strToU8(model),
-  })
+  }
+  return zipSync(files, compression)
 }
 function obj(mesh: Model, d: Design) {
   const { positions: v, indices: f } = mesh
   const { materials: m, colors, names } = paint(mesh, d)
   let s = '# Ambigram, millimeters, Z up\nmtllib colors.mtl\n'
-  for (let i = 0; i < v.length; i += 3) s += 'v ' + v[i] + ' ' + v[i + 1] + ' ' + v[i + 2] + '\n'
+  for (let i = 0; i < v.length; i += 3)
+    s += 'v ' + decimal(v[i]) + ' ' + decimal(v[i + 1]) + ' ' + decimal(v[i + 2]) + '\n'
   for (let i = 0; i < f.length; i += 3) {
     if (m[i / 3] !== m[i / 3 - 1]) s += 'usemtl ' + names[m[i / 3]] + '\n'
     s += 'f ' + (f[i] + 1) + ' ' + (f[i + 1] + 1) + ' ' + (f[i + 2] + 1) + '\n'
@@ -106,7 +119,7 @@ function obj(mesh: Model, d: Design) {
         '\n',
     )
     .join('\n')
-  return zipSync({ 'ambigram.obj': strToU8(s), 'colors.mtl': strToU8(mtl) })
+  return zipSync({ 'ambigram.obj': strToU8(s), 'colors.mtl': strToU8(mtl) }, compression)
 }
 export function svg(m: Model, d: Design, i: number) {
   const w = m.size[i],
