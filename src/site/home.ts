@@ -1,3 +1,4 @@
+import { gunzipSync } from 'fflate'
 import { reduced as motion, story, walkthrough } from './story'
 import { textures } from '../model'
 import { featured, carousel, examples, finishes, namedExamples } from '../samples'
@@ -64,7 +65,7 @@ async function asset(design: typeof featured) {
   const index = examples.indexOf(design)
   const response = await fetch(files['./' + index + '.mesh'])
   if (!response.ok) throw Error('Preview unavailable')
-  return response.arrayBuffer()
+  return gunzipSync(new Uint8Array(await response.arrayBuffer())).slice().buffer
 }
 const reader = get('turn')
 const word = reader.querySelector('strong')!

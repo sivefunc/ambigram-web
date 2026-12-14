@@ -1,5 +1,6 @@
 // Run with bun scripts/previews.ts when a gallery design or geometry changes.
 import { writeFileSync, readFileSync } from 'node:fs'
+import { gzipSync } from 'fflate'
 import Module from 'manifold-3d'
 import { parse } from 'opentype.js'
 import { finishes, examples, carousel } from '../src/samples'
@@ -30,5 +31,6 @@ for (const d of [...carousel, ...finishes]) {
   new Uint16Array(bytes.buffer, 8 + m.positions.byteLength, m.indices.length).set(m.indices)
   bytes.set(materials, bytes.length - materials.length)
   if (colors.length !== 3) throw Error('Update preview palette')
-  writeFileSync('src/site/' + i + '.mesh', bytes)
+  // The host does not compress this file type. A fixed date keeps the output reproducible.
+  writeFileSync('src/site/' + i + '.mesh', gzipSync(bytes, { level: 9, mtime: 0 }))
 }
