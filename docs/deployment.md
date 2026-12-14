@@ -21,7 +21,7 @@ Use [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/
 
 The [build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/) supplies Bun. The explicit install selects the Bun lockfile even though npm CI also has a lockfile. Linting, type checking and the Vite build must succeed before Cloudflare runs the deploy command. Only `dist/` is served. Keep credentials out of Git.
 
-Other branches run `npx wrangler preview`, which publishes the branch at its own public, unindexed URL. The empty `previews` block in [wrangler.jsonc](../wrangler.jsonc) enables it. Production is unaffected.
+Other branches run `npx wrangler preview`, which checks that the branch builds and uploads without touching production. It needs the empty `previews` block in [wrangler.jsonc](../wrangler.jsonc). Previews have no public URL while `workers.dev` previews are disabled for the Worker.
 
 ## Publish and verify
 
