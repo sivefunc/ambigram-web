@@ -66,17 +66,25 @@ function useModel(d: Design) {
     return () => w.terminate()
   }, [])
   const empty = !d.front.trim() || !d.side.trim()
+  const pace = useRef({ edited: -Infinity, build: 0 })
   useEffect(() => {
     const w = worker.current
     if (empty || !w) return
     let stale = false
+    // Build a single edit at once, such as a dropped letter. Wait for a pause while typing or
+    // sliding, and whenever an extra build would cost more than the wait.
+    const now = performance.now()
+    const wait = now - pace.current.edited > 250 && pace.current.build < 75 ? 0 : 75
+    pace.current.edited = now
     const id = setTimeout(async () => {
       try {
         const shape = JSON.parse(key)
         const url = await fontUrl(shape.font)
         if (stale) return
+        const sent = performance.now()
         w.onmessage = (e) => {
           if (stale || e.data.key !== key || 'scan' in e.data || 'section' in e.data) return
+          pace.current.build = performance.now() - sent
           if (e.data.model) remember(shape.font, url)
           set(e.data)
         }
@@ -84,7 +92,7 @@ function useModel(d: Design) {
       } catch (e) {
         if (!stale) set({ key, error: e instanceof Error ? e.message : String(e) })
       }
-    }, 75)
+    }, wait)
     return () => {
       stale = true
       clearTimeout(id)
