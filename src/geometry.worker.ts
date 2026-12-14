@@ -5,7 +5,7 @@ import wasm from 'manifold-3d/manifold.wasm?url'
 import { parse, type Font } from 'opentype.js'
 import type { Shape, PairBounds } from './model'
 import { faceKey } from './fontCatalog'
-import { build } from './geometry'
+import { build, type Joints } from './geometry'
 
 const kernel = Module(import.meta.env.MODE === 'offline' ? undefined : { locateFile: () => wasm }).then(
   (lib) => {
@@ -14,6 +14,7 @@ const kernel = Module(import.meta.env.MODE === 'offline' ? undefined : { locateF
   },
 )
 const cache = new Map<string, Font>()
+const joints: Joints = new Map()
 let latest = 0
 let current: { key: string; solid: Manifold; inspect: ReturnType<typeof inspectComponents> } | undefined
 self.onmessage = async ({
@@ -81,6 +82,7 @@ self.onmessage = async ({
       (pieces) => {
         current = { key, solid, inspect: inspectComponents(lib, pieces) }
       },
+      joints,
     )
     self.postMessage(
       { key, model },
