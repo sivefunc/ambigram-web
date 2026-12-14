@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews pull requests. AGENTS.md holds the rules it should check.
+language: en-US
+tone_instructions: 'Be direct and concise. Flag real bugs and rule breaks. Skip style nits.'
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  poem: false
+  in_progress_fortune: false
+  sequence_diagrams: false
+  suggested_reviewers: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_filters:
+    - '!bun.lock'
+    - '!package-lock.json'
+    - '!src/site/*.mesh'
+    - '!docs/images/**'
+    - '!public/fonts/**'
+    - '!tests/golden.json'
+  path_instructions:
+    - path: '**/*'
+      instructions: |
+        Follow AGENTS.md. Words and geometry stay on the device: no analytics and no network calls
+        beyond Google Fonts through Fontsource. The offline build must work without a network.
+        The repository is public: flag personal paths, account details and private labels.
+    - path: 'src/{geometry,geometry.worker,supports,sections,print,texture,engraving}.ts'
+      instructions: |
+        Manifold objects live in WebAssembly memory. Every one must be deleted on success and on
+        error, including those kept between builds. Expensive work stays in the worker and stale
+        results are ignored. Units are millimeters with Z up. Preview and export use the same
+        centered mesh. A shortcut in a print check must fall back to the exact operation whenever
+        it cannot prove the result.
+    - path: 'src/{scene,drag,cutaway,light,paint}.ts'
+      instructions: |
+        Drag previews stay separate from export data, with one undo entry on release. Color edits
+        bypass geometry. Dispose replaced Three.js geometries, materials and textures. Flag work
+        that grows faster than linearly with the triangle count.
+    - path: 'src/{project,savedDesign,model,samples}.ts'
+      instructions: |
+        Saved drafts must keep opening. Keep the ambiform: storage keys, the version 1 JSON reader
+        and the numeric example IDs. Recover retired settings one by one with a regression test.
+    - path: 'src/export.ts'
+      instructions: |
+        Files must stay watertight, oriented and in millimeters, with face materials that match the
+        viewer. Coordinates must read back as the same 32-bit value.
+    - path: 'tests/**'
+      instructions: |
+        Project fixtures are anonymized. Geometry baselines change only with a stated reason.
+  tools:
+    gitleaks:
+      enabled: true
+    actionlint:
+      enabled: true
+    markdownlint:
+      enabled: false
+
+chat:
+  auto_reply: true
