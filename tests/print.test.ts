@@ -114,6 +114,39 @@ test('unstable cantilever, overhang area and narrow islands', () => {
     for (const m of [leg, beam, top, shape, thin, floating, separated]) m.delete()
   }
 })
+test('layer contacts away from the middle of a region keep their exact result', () => {
+  const base = M.cube([10, 10, 1])
+  const outer = M.cylinder(1, 5, 5, 32),
+    hole = M.cylinder(3, 4, 4, 32, true)
+  const ring = outer.subtract(hole)
+  const block = M.cube([10, 10, 1])
+  const cases: [Manifold, [number, number, number], number][] = [
+    [block, [9.99, 0, 1], 0], // a sliver of overlap far from both centers
+    [block, [10, 0, 1], 1], // a shared edge without area
+    [ring, [5, 5, 1], 0],
+    [ring, [14.5, 5, 1], 0],
+    [ring, [15.5, 5, 1], 1],
+  ]
+  try {
+    for (const [part, offset, unsupported] of cases) {
+      const top = part.translate(offset)
+      const solid = base.add(top)
+      try {
+        const scan = scanLayers(solid, 0.2, 0.4)
+        assert.equal(scan.unsupported, unsupported, offset.join())
+        assert.equal(!!scan.map, !!unsupported)
+        assert.equal(scan.thin, 0)
+        // The 1 mm wall of the ring cannot hold a line wider than itself.
+        assert.equal(scanLayers(solid, 0.2, 1.2).thin, part === ring ? 5 : 0)
+      } finally {
+        top.delete()
+        solid.delete()
+      }
+    }
+  } finally {
+    for (const m of [base, outer, hole, ring, block]) m.delete()
+  }
+})
 test('A / B center reaches the crossbar, Auto anchors both low feet with less volume than a pad', () => {
   function sample(supportType: Support) {
     let starts = -1

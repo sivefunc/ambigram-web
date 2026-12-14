@@ -67,6 +67,86 @@ function path(section: CrossSection) {
     .join('')
 }
 
+// Booleans and offsets dominate a scan. A point well inside a region proves most
+// of them unnecessary. Anything it cannot prove still gets the exact check.
+type Region = { rings: Vec2[][]; min: Vec2; max: Vec2; core: Vec2; depth: number }
+
+// Distance to the closest edge, negative outside. Rings follow the even-odd rule.
+function clearance(rings: Vec2[][], [x, y]: Vec2) {
+  let nearest = Infinity,
+    inside = false
+  for (const ring of rings) {
+    let [ax, ay] = ring[ring.length - 1]
+    for (const [bx, by] of ring) {
+      const dx = bx - ax,
+        dy = by - ay
+      if (ay <= y !== by <= y && x < ax + ((y - ay) * dx) / dy) inside = !inside
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
+      const u = ax + t * dx - x,
+        v = ay + t * dy - y
+      nearest = Math.min(nearest, u * u + v * v)
+      ax = bx
+      ay = by
+    }
+  }
+  return inside ? Math.sqrt(nearest) : -1
+}
+
+// Try the middle of the widest span on a few scanlines. Stop once it is deep enough.
+function measure(section: CrossSection, enough: number): Region {
+  const rings = section.toPolygons() as Vec2[][]
+  const min: Vec2 = [Infinity, Infinity],
+    max: Vec2 = [-Infinity, -Infinity]
+  for (const ring of rings)
+    for (const [x, y] of ring) {
+      min[0] = Math.min(min[0], x)
+      min[1] = Math.min(min[1], y)
+      max[0] = Math.max(max[0], x)
+      max[1] = Math.max(max[1], y)
+    }
+  const region: Region = { rings, min, max, core: min, depth: -1 }
+  for (const f of [0.5, 0.27, 0.73, 0.11, 0.89]) {
+    const y = min[1] + f * (max[1] - min[1])
+    const xs: number[] = []
+    for (const ring of rings) {
+      let [ax, ay] = ring[ring.length - 1]
+      for (const [bx, by] of ring) {
+        if (ay <= y !== by <= y) xs.push(ax + ((y - ay) * (bx - ax)) / (by - ay))
+        ax = bx
+        ay = by
+      }
+    }
+    xs.sort((a, b) => a - b)
+    let x = 0,
+      span = 0
+    for (let i = 0; i + 1 < xs.length; i += 2)
+      if (xs[i + 1] - xs[i] > span) {
+        span = xs[i + 1] - xs[i]
+        x = (xs[i] + xs[i + 1]) / 2
+      }
+    if (span / 2 <= region.depth) continue
+    const depth = clearance(rings, [x, y])
+    if (depth > region.depth) Object.assign(region, { core: [x, y], depth })
+    if (depth > enough) break
+  }
+  return region
+}
+
+// A disc of this radius already exceeds the smallest overlap that counts as support.
+const seat = 0.002
+function holds(r: Region, p: Vec2) {
+  return (
+    p[0] > r.min[0] &&
+    p[0] < r.max[0] &&
+    p[1] > r.min[1] &&
+    p[1] < r.max[1] &&
+    clearance(r.rings, p) > seat
+  )
+}
+const rests = (a: Region, below: Region[]) =>
+  (a.depth > seat && below.some((b) => holds(b, a.core))) ||
+  below.some((b) => b.depth > seat && holds(a, b.core))
+
 // Sample at layer centers. Each distinct contour region must overlap the
 // preceding layer and have room for at least one full extrusion somewhere.
 export function scanLayers(
@@ -98,17 +178,23 @@ export function scanLayers(
     if (index >= 0 && !indices.includes(index)) indices.push(index)
   }
   const top = solid.boundingBox().max[2]
-  let previous: CrossSection | undefined
+  // Mitered insets reach at most twice the offset, so this depth always leaves room.
+  const enough = width * 1.001 + 0.001
+  let previous: CrossSection | undefined,
+    below: Region[] = []
   try {
     for (let i = 0; i * step < top - 1e-6; i++) {
       const z = (i * step + Math.min(top, (i + 1) * step)) / 2
       const layer = solid.slice(z)
       const regions = layer.decompose()
+      const measured: Region[] = []
       const starts: string[] = [],
         thin: string[] = []
       try {
         for (const region of regions) {
-          if (previous) {
+          const shape = measure(region, enough)
+          measured.push(shape)
+          if (previous && !rests(shape, below)) {
             const overlap = region.intersect(previous)
             try {
               if (overlap.area() < 1e-6) {
@@ -121,6 +207,7 @@ export function scanLayers(
               overlap.delete()
             }
           }
+          if (shape.depth > enough) continue
           const inset = region.offset(-width / 2, 'Miter')
           try {
             if (inset.isEmpty()) {
@@ -166,6 +253,7 @@ export function scanLayers(
       }
       previous?.delete()
       previous = layer
+      below = measured
       result.layers++
     }
   } finally {
