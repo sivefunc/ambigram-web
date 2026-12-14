@@ -172,8 +172,9 @@ export function createScene(
         if ((x(b) - x(a)) * (y(c) - y(a)) <= (x(c) - x(a)) * (y(b) - y(a))) continue
         ctx.moveTo(x(a), y(a))
         ctx.lineTo(x(b), y(b))
+        // fill() closes each triangle. An explicit closePath() makes Chromium measure the
+        // whole path again, which is quadratic and froze textured models for seconds.
         ctx.lineTo(x(c), y(c))
-        ctx.closePath()
       }
       ctx.fill()
       dest.globalAlpha = alpha
