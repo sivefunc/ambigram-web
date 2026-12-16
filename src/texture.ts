@@ -71,6 +71,12 @@ export function letterPrism(
   )
 }
 
+const ridgeDepth = (r: number, p: Shape) =>
+  !p.postTexture || p.postTexture === 'smooth' ? 0 : Math.min(r * 0.22, p.relief ?? 0.6)
+
+// Ridges stand outside the nominal radius. Placement must clear their crests.
+export const postReach = (r: number, p: Shape) => r + ridgeDepth(r, p)
+
 export function postShaft(
   { Manifold: M, CrossSection: C }: ManifoldToplevel,
   length: number,
@@ -80,7 +86,7 @@ export function postShaft(
 ) {
   if (!p.postTexture || p.postTexture === 'smooth') return keep(M.cylinder(length, r, undefined, 24))
   const n = Math.max(4, Math.round((Math.PI * 2 * r) / (p.pitch ?? 3.6)))
-  const depth = Math.min(r * 0.22, p.relief ?? 0.6)
+  const depth = ridgeDepth(r, p)
   const pts = Array.from({ length: n * 8 }, (_, i): [number, number] => {
     const angle = (i * Math.PI) / (4 * n)
     const w = p.postTexture === 'pleats' ? Math.abs((i % 8) - 4) / 4 : (1 + Math.cos(n * angle)) / 2
