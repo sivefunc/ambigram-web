@@ -77,6 +77,13 @@ const ridgeDepth = (r: number, p: Shape) =>
 // Ridges stand outside the nominal radius. Placement must clear their crests.
 export const postReach = (r: number, p: Shape) => r + ridgeDepth(r, p)
 
+// Invert postReach. Ridges scale with the radius until the relief caps them.
+export function postRadius(reach: number, p: Shape) {
+  if (!ridgeDepth(1, p)) return reach
+  const r = reach / 1.22
+  return ridgeDepth(r, p) < r * 0.22 ? reach - (p.relief ?? 0.6) : r
+}
+
 export function postShaft(
   { Manifold: M, CrossSection: C }: ManifoldToplevel,
   length: number,

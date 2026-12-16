@@ -21,6 +21,8 @@ For lifted letters, Auto samples each component near its lowest point, then chec
 
 Select a pair and choose **Edit → Support** for an override. The two letter positions identify that override. Editing a word clears it. **Size to each letter** targets 7.5% of the scaled height, rounded to 0.1 mm and limited to 1.2–5 mm. Entering a diameter switches to a shared manual size.
 
+Auto keeps each inner post inside the strokes it joins, ridges included. Where a stroke is too thin, that post narrows, down to 1.2 mm, and the pair reports its smallest diameter. If the stroke below cannot hold even that, the post passes it and stands on a lower stroke or the base. A start narrower than 1.2 mm can still leave part of the post exposed.
+
 ## Inspect a joint
 
 Click a post, or select a letter and open **3D layers**. Pick a pair and a foot, inner post or pad. Use **Jump to joint** and **Zoom to joint** to find a connection. Drag to orbit. Step through layers with the arrows or slider.

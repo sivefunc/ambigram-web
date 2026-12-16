@@ -156,7 +156,15 @@ export interface Model {
   accents: [number, number][]
   facePosts: Uint16Array
   layouts: Record<Distribution, Comparison>
-  anchors: { posts: number; floating: number; height: number; branches: number; diameter: number }[]
+  anchors: {
+    posts: number
+    floating: number
+    height: number
+    branches: number
+    diameter: number
+    // Smallest diameter, in mm, of a post narrowed to fit a thin stroke.
+    narrowest?: number
+  }[]
   pairBounds: PairBounds[]
   facePairs: Uint8Array
   pairIds: string[]
