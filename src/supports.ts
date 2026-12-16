@@ -135,9 +135,11 @@ function seatBranch(piece: Manifold, [x, y, z]: Vec3, reach: number, smallest: n
   let post: Post | undefined
   let r = reach
   let target = targets[0]
-  for (let step = 0; !post && reach - 0.05 * step >= smallest - 0.0001; step++) {
-    r = reach - 0.05 * step
+  for (let step = 0; !post; step++) {
+    // End on the smallest post even when the steps do not land on it.
+    r = Math.max(reach - 0.05 * step, smallest)
     for (target of targets) if ((post = place(r, target))) break
+    if (r <= smallest) break
   }
   if (!post) {
     // Narrow tips can be smaller than the smallest post throughout. Stop
