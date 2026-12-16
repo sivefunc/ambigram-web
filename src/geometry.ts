@@ -1,7 +1,7 @@
 import type { CrossSection, Manifold, ManifoldToplevel, Vec3 } from 'manifold-3d'
 import type { Font } from 'opentype.js'
 import { glyphReader, layout, type Letter } from './layout'
-import { attachmentPoints, branchSupports, islandAnchor } from './supports'
+import { attachmentPoints, branchSupports, islandPost } from './supports'
 import { inspectMesh } from './print'
 import { textureRim, textureTop, letterPrism, postRadius, postReach, postShaft } from './texture'
 import { engrave } from './engraving'
@@ -262,19 +262,17 @@ export function build(
         if (method === 'pad' && !raised) continue
         const radius = diameter / 2
         const reach = postReach(radius, p)
+        // Thin strokes may narrow an Auto post down to the 1.2 mm floor of autoDiameter.
+        const smallest = Math.min(reach, postReach(0.6, p))
         const posts: ReturnType<typeof branchSupports> =
           !raised && lift === 0
             ? []
             : attachmentPoints(piece, method === 'pad' ? 'feet' : method, reach).map((point) =>
                 raised && method === 'auto' && lift === 0
-                  ? islandAnchor(joint, point, floor)
+                  ? islandPost(piece, joint, point, floor, reach, smallest)
                   : { point },
               )
-        if (method === 'auto') {
-          // Thin strokes may narrow a branch post down to the 1.2 mm floor of autoDiameter.
-          const branches = branchSupports(piece, reach, Math.min(reach, postReach(0.6, p)))
-          posts.push(...branches)
-        }
+        if (method === 'auto') posts.push(...branchSupports(piece, reach, smallest))
         for (const {
           point: [px, py, z],
           from,
