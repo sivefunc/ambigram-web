@@ -246,3 +246,17 @@ export function islandAnchor(joint: Manifold, point: Vec3, floor: number): Post 
   if (from - underside < 0.5 || z - from < 0.05) return { point }
   return { point, from, bottom: from - Math.min(0.6, (from - underside) / 2) }
 }
+
+// Seat the cap inside a detached island like a branch start, then anchor
+// the shaft below it. A knife-edge underside otherwise exposes the cap.
+export function islandPost(
+  island: Manifold,
+  joint: Manifold,
+  point: Vec3,
+  floor: number,
+  reach: number,
+  smallest: number,
+): Post {
+  const { point: seated, top, reach: fit } = seatBranch(island, point, reach, smallest)
+  return { ...islandAnchor(joint, seated, floor), top, reach: fit }
+}

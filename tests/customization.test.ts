@@ -235,12 +235,14 @@ test('textured post ridges stay inside the stroke they support', () => {
 
 test('posts on thin strokes narrow or land lower instead of poking out', () => {
   // Before: C × Y and E × C hung the foot of a 2.4 mm post over a narrow
-  // stroke by up to 2.1 mm². C × F capped a 0.3 mm ledge from above.
+  // stroke by up to 2.1 mm². C × F capped a 0.3 mm ledge from above, and
+  // G × M capped the knife-edge underside of a detached island.
   const cases = [
     ['barlow-condensed', 'C', 'Y'],
     ['poppins', 'E', 'C'],
     ['inter', 'M', 'Z'],
     ['archivo-black', 'C', 'F'],
+    ['barlow-condensed', 'G', 'M'],
   ] as const
   let narrowed = 0
   for (const [face, front, side] of cases) {
