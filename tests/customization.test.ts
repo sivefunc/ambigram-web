@@ -7,6 +7,7 @@ import { build } from '../src/geometry'
 import { scanLayers } from '../src/print'
 import { testFont } from './testFont'
 import { islandAnchor } from '../src/supports'
+import { postRadius, postReach } from '../src/texture'
 import { autoDiameter, blankMark, clean, geometry, plainLetter, type Design } from '../src/model'
 import { readProject, projectJSON, defaults } from '../src/project'
 import { paint } from '../src/paint'
@@ -230,6 +231,67 @@ test('textured post ridges stay inside the stroke they support', () => {
       }
     })
   }
+})
+
+test('posts on thin strokes narrow or land lower instead of poking out', () => {
+  // Before: C × Y and E × C hung the foot of a 2.4 mm post over a narrow
+  // stroke by up to 2.1 mm². C × F capped a 0.3 mm ledge from above.
+  const cases = [
+    ['barlow-condensed', 'C', 'Y'],
+    ['poppins', 'E', 'C'],
+    ['inter', 'M', 'Z'],
+    ['archivo-black', 'C', 'F'],
+  ] as const
+  let narrowed = 0
+  for (const [face, front, side] of cases) {
+    const d: Design = {
+      ...base,
+      font: face,
+      front,
+      side,
+      height: 32,
+      base: 'none',
+      lift: 0,
+      supports: true,
+      supportType: 'auto',
+      autoDiameter: true,
+    }
+    const model = build(lib, testFont(face), d, undefined, ({ letters, posts }) => {
+      try {
+        assert.ok(posts.length, face + ' ' + front + side + ' has no posts')
+        for (const { solid, pair } of posts) {
+          const { min, max } = solid.boundingBox()
+          // A post standing on the bed only has to hide its cap.
+          const ends = min[2] < 0.01 ? [max[2] - 0.02] : [min[2] + 0.02, max[2] - 0.02]
+          for (const z of ends) {
+            const cap = solid.slice(z),
+              stroke = letters[pair].slice(z),
+              exposed = cap.subtract(stroke)
+            try {
+              assert.ok(exposed.area() < 0.01, `${face} ${front}${side} exposes ${exposed.area()} mm²`)
+            } finally {
+              for (const section of [cap, stroke, exposed]) section.delete()
+            }
+          }
+        }
+      } finally {
+        for (const letter of letters) letter.delete()
+        for (const post of posts) post.solid.delete()
+      }
+    })
+    assert.equal(model.parts, 1)
+    narrowed += model.anchors.filter((a) => a.narrowest && a.narrowest < a.diameter).length
+  }
+  assert.ok(narrowed > 0)
+})
+
+test('post radius inverts the reach of its ridges', () => {
+  for (const relief of [0.15, 0.4, 0.65])
+    for (const postTexture of ['reeds', 'pleats', 'smooth'] as const)
+      for (const r of [0.6, 1.2, 2.5]) {
+        const p = { ...base, postTexture, relief }
+        assert.ok(Math.abs(postRadius(postReach(r, p), p) - r) < 1e-9)
+      }
 })
 
 test('repeat and relief change real surfaces, while accent colors reuse the same mesh', () => {

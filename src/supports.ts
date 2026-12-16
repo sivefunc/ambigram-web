@@ -50,7 +50,8 @@ export function attachmentPoints(piece: Manifold, method: Support, radius: numbe
   return [[v[i], v[i + 1], v[i + 2]]]
 }
 
-type Post = { point: Vec3; from?: number; top?: number; bottom?: number }
+// A reach below the requested one narrows this post to fit a thin stroke.
+type Post = { point: Vec3; from?: number; top?: number; bottom?: number; reach?: number }
 
 // Use the actual horizontal sections of this intersection, which are products
 // of one-dimensional glyph spans. A point on a curved tip alone does not
@@ -68,54 +69,130 @@ function rectangles(piece: Manifold, z: number): Rect[] {
   }
 }
 
-function seatBranch(piece: Manifold, [x, y, z]: Vec3, radius: number): Post {
+const margin = 0.02
+// Largest reach of a post centered at (u, v) that stays inside one section.
+function room(sections: Rect[], u: number, v: number) {
+  return sections.reduce(
+    (best, { min: l, max: h }) =>
+      Math.max(best, Math.min(u - l[0], h[0] - u, v - l[1], h[1] - v) - margin),
+    -Infinity,
+  )
+}
+
+function seatBranch(piece: Manifold, [x, y, z]: Vec3, reach: number, smallest: number): Post {
   const { min, max } = piece.boundingBox()
-  const below = (u: number, v: number) =>
-    piece.rayCast([u, v, z - 0.001], [u, v, min[2] - 1]).find((h) => h.crossing === 1)?.position[2]
-  const from = below(x, y)
-  const clearance = radius + 0.02
+  // Heights of the upward faces under (u, v), from the highest down.
+  const landings = (u: number, v: number) =>
+    piece
+      .rayCast([u, v, z - 0.001], [u, v, min[2] - 1])
+      .filter((h) => h.crossing === 1)
+      .map((h) => h.position[2])
+  const cache = new Map<number, Rect[]>()
+  const at = (height: number) => {
+    if (!cache.has(height)) cache.set(height, rectangles(piece, height))
+    return cache.get(height)!
+  }
   // Move inward just enough to seat the cap. Keep the low point inside
   // the shaft so that its first layer still has material under it.
-  for (const dz of [0.3, 0.5, 0.75, 1, 1.3, 1.65, 2.1, 2.6, 3.2]) {
-    if (z + dz >= max[2]) break
-    for (const box of rectangles(piece, z + dz)) {
-      const a = box.min,
-        b = box.max
-      if (b[0] - a[0] < 2 * clearance || b[1] - a[1] < 2 * clearance) continue
-      const u = Math.max(a[0] + clearance, Math.min(x, b[0] - clearance))
-      const v = Math.max(a[1] + clearance, Math.min(y, b[1] - clearance))
-      if (Math.hypot(u - x, v - y) > radius * 0.96) continue
-      const base = below(u, v)
-      if (from !== undefined && (base === undefined || base < from - 2 * radius)) continue
-      const result: Post = { point: [u, v, z], top: z + dz, from: base }
-      if (base !== undefined) {
-        for (const depth of [0.25, 0.5, 0.8, 1.2, 1.6, 2.2]) {
-          if (base - depth <= min[2]) break
-          const fits = rectangles(piece, base - depth).some(
-            ({ min: l, max: h }) =>
-              u - l[0] >= clearance &&
-              h[0] - u >= clearance &&
-              v - l[1] >= clearance &&
-              h[1] - v >= clearance,
-          )
-          if (fits) {
-            result.bottom = base - depth
-            break
-          }
-        }
+  function place(r: number, [sx, sy]: Vec2): Post | undefined {
+    const from = landings(sx, sy)[0]
+    const clearance = r + margin
+    for (const dz of [0.3, 0.5, 0.75, 1, 1.3, 1.65, 2.1, 2.6, 3.2]) {
+      if (z + dz >= max[2]) break
+      for (const box of at(z + dz)) {
+        const a = box.min,
+          b = box.max
+        if (b[0] - a[0] < 2 * clearance || b[1] - a[1] < 2 * clearance) continue
+        const u = Math.max(a[0] + clearance, Math.min(sx, b[0] - clearance))
+        const v = Math.max(a[1] + clearance, Math.min(sy, b[1] - clearance))
+        if (Math.hypot(u - sx, v - sy) > r * 0.96) continue
+        const base = landings(u, v)[0]
+        if (from !== undefined && (base === undefined || base < from - 2 * reach)) continue
+        return { point: [u, v, z], top: z + dz, from: base }
       }
-      return result
     }
   }
-  // Narrow tips can be smaller than the selected diameter throughout.
-  return { point: [x, y, z], from }
+  // The midpoint of a curved start can fall beside the stroke, or over a
+  // gap where the stroke splits higher up. Then also try points spread over
+  // the start section, as deep inside as it allows, nearest first.
+  const targets: Vec2[] = [[x, y]]
+  if (z + 0.05 < max[2]) {
+    const spread: Vec2[] = []
+    for (const { min: a, max: b } of at(z + 0.05)) {
+      const steps = (lo: number, hi: number) => {
+        const inset = Math.min((hi - lo) / 2, reach + margin)
+        return [0, 0.25, 0.5, 0.75, 1].map((t) => lo + inset + t * (hi - lo - 2 * inset))
+      }
+      for (const u of steps(a[0], b[0])) for (const v of steps(a[1], b[1])) spread.push([u, v])
+    }
+    const distance = ([u, v]: Vec2) => Math.hypot(u - x, v - y)
+    // Stay close enough that the post still holds up the middle of the start.
+    const close = spread.filter((p) => distance(p) <= reach + margin)
+    targets.push(...close.sort((p, q) => distance(p) - distance(q)).slice(0, 12))
+  }
+  // Keep the full post when any section holds it. Otherwise narrow it in
+  // 0.05 mm steps, so that a thin tip gets the widest post it can hide.
+  let post: Post | undefined
+  let r = reach
+  let target = targets[0]
+  for (let step = 0; !post && reach - 0.05 * step >= smallest - 0.0001; step++) {
+    r = reach - 0.05 * step
+    for (target of targets) if ((post = place(r, target))) break
+  }
+  if (!post) {
+    // Narrow tips can be smaller than the smallest post throughout. Stop
+    // the cap where a thin ledge ends instead of poking out above it.
+    // Prefer the nearest point inside the start over a midpoint beside it.
+    const [px, py] = (target = targets[1] ?? targets[0])
+    const exit = piece.rayCast([px, py, z + 0.001], [px, py, max[2] + 1]).find((h) => h.crossing === -1)
+      ?.position[2]
+    r = Math.min(reach, smallest)
+    post = { point: [px, py, z], top: Math.min(z + 0.6, exit ?? max[2]), from: landings(px, py)[0] }
+  }
+  const [u, v] = post.point
+  if (post.from !== undefined) {
+    // Seat the shaft inside the stroke below. A narrow stroke narrows the
+    // post again. A stroke too thin for the smallest post is passed by,
+    // so that the shaft lands lower or on the base instead of hanging
+    // over its edge.
+    const levels = landings(u, v)
+    post.from = undefined
+    for (const level of levels) {
+      let best = -Infinity,
+        depth: number | undefined
+      for (const d of [0.25, 0.5, 0.8, 1.2, 1.6, 2.2]) {
+        if (level - d <= min[2]) break
+        const hold = room(at(level - d), u, v)
+        if (hold >= r) {
+          depth = d
+          best = r
+          break
+        }
+        if (hold > best) {
+          best = hold
+          depth = d
+        }
+      }
+      // The narrower post must still cover the start it holds up.
+      const narrowed = Math.min(r, best)
+      const covers = Math.hypot(u - target[0], v - target[1]) <= narrowed * 0.96
+      if (depth !== undefined && narrowed >= smallest && covers) {
+        post.from = level
+        post.bottom = level - depth
+        r = narrowed
+        break
+      }
+    }
+  }
+  if (r < reach - 1e-9) post.reach = r
+  return post
 }
 
 // A connected letter can still grow a new branch in midair. Merge adjoining
 // vertices at the same Z, then discard every plateau with a downhill edge.
 // The remaining local minima identify branch starts without slicing the full
 // object. The first 0.36 mm is already handled by the footprint algorithm.
-export function branchSupports(piece: Manifold, radius: number) {
+export function branchSupports(piece: Manifold, reach: number, smallest = reach) {
   const { triVerts: f, vertProperties: v, numProp: stride } = piece.getMesh()
   const floor = piece.boundingBox().min[2]
   const z = (i: number) => v[stride * i + 2]
@@ -151,7 +228,7 @@ export function branchSupports(piece: Manifold, radius: number) {
     const x = mid(0),
       y = mid(1),
       height = z(key)
-    supports.push(seatBranch(piece, [x, y, height], radius))
+    supports.push(seatBranch(piece, [x, y, height], reach, smallest))
   }
   return supports
 }

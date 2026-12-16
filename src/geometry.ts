@@ -3,7 +3,7 @@ import type { Font } from 'opentype.js'
 import { glyphReader, layout, type Letter } from './layout'
 import { attachmentPoints, branchSupports, islandAnchor } from './supports'
 import { inspectMesh } from './print'
-import { textureRim, textureTop, letterPrism, postReach, postShaft } from './texture'
+import { textureRim, textureTop, letterPrism, postRadius, postReach, postShaft } from './texture'
 import { engrave } from './engraving'
 import type { Components } from './sections'
 import { distribute, pedestal } from './distribution'
@@ -244,7 +244,13 @@ export function build(
         addSupport(keep(base.translate(a.center, b.center, Math.max(0, t - 0.1))), 'Pad')
       }
       const diameter = p.autoDiameter ? autoDiameter(p.height * scale) : p.diameter
-      const anchor = { diameter, posts: 0, floating: 0, height: 0, branches: 0 }
+      const anchor: Model['anchors'][number] = {
+        diameter,
+        posts: 0,
+        floating: 0,
+        height: 0,
+        branches: 0,
+      }
       anchors.push(anchor)
       for (const piece of pieces) {
         const floor = piece.boundingBox().min[2]
@@ -265,7 +271,8 @@ export function build(
                   : { point },
               )
         if (method === 'auto') {
-          const branches = branchSupports(piece, reach)
+          // Thin strokes may narrow a branch post down to the 1.2 mm floor of autoDiameter.
+          const branches = branchSupports(piece, reach, Math.min(reach, postReach(0.6, p)))
           posts.push(...branches)
         }
         for (const {
@@ -273,18 +280,22 @@ export function build(
           from,
           top,
           bottom: seat,
+          reach: fit,
         } of posts) {
+          const r = fit === undefined ? radius : postRadius(fit, p)
           const contact = from === undefined ? t : bottom + from
           const start = Math.max(0, seat === undefined ? contact - 0.25 : bottom + seat)
-          const end = bottom + (top ?? z + Math.min(0.6, radius))
+          const end = bottom + (top ?? z + Math.min(0.6, r))
           if (end <= start || (lift === 0 && bottom + z < t - 0.01)) continue
-          const post = postShaft(lib, end - start, radius, p, keep)
+          const post = postShaft(lib, end - start, r, p, keep)
           addSupport(
             keep(post.translate(a.center + px, b.center + py, start)),
             from === undefined ? 'Foot' : 'Branch',
           )
           if (from !== undefined) anchor.branches++
           anchor.posts++
+          if (r < radius - 1e-9)
+            anchor.narrowest = Math.min(anchor.narrowest ?? diameter, Math.round(r * 20) / 10)
           anchor.height = Math.max(anchor.height, bottom + z - contact)
         }
       }

@@ -434,7 +434,9 @@ export function PairEdits({
                     (anchor.branches ? ' including ' + anchor.branches + ' inside the letter.' : '.') +
                     ' Ø ' +
                     anchor.diameter +
-                    ' mm.'
+                    (anchor.narrowest
+                      ? ' mm, narrowed to ' + anchor.narrowest + ' mm on a thin stroke.'
+                      : ' mm.')
                   : (d.overrides[id] ?? d.supportType) === 'pad' && d.lift > 0
                     ? 'Rests on a full pad.'
                     : 'Rests directly on the ' + (d.base === 'none' ? 'bed.' : 'base.')}
