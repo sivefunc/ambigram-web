@@ -3,7 +3,7 @@ import type { Font } from 'opentype.js'
 import { glyphReader, layout, type Letter } from './layout'
 import { attachmentPoints, branchSupports, islandAnchor } from './supports'
 import { inspectMesh } from './print'
-import { textureRim, textureTop, letterPrism, postShaft } from './texture'
+import { textureRim, textureTop, letterPrism, postReach, postShaft } from './texture'
 import { engrave } from './engraving'
 import type { Components } from './sections'
 import { distribute, pedestal } from './distribution'
@@ -255,16 +255,17 @@ export function build(
         }
         if (method === 'pad' && !raised) continue
         const radius = diameter / 2
+        const reach = postReach(radius, p)
         const posts: ReturnType<typeof branchSupports> =
           !raised && lift === 0
             ? []
-            : attachmentPoints(piece, method === 'pad' ? 'feet' : method, radius).map((point) =>
+            : attachmentPoints(piece, method === 'pad' ? 'feet' : method, reach).map((point) =>
                 raised && method === 'auto' && lift === 0
                   ? islandAnchor(joint, point, floor)
                   : { point },
               )
         if (method === 'auto') {
-          const branches = branchSupports(piece, radius)
+          const branches = branchSupports(piece, reach)
           posts.push(...branches)
         }
         for (const {

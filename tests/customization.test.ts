@@ -193,6 +193,45 @@ test('rim textures remove real volume while preserving bed contact and wrapped i
   )
 })
 
+test('textured post ridges stay inside the stroke they support', () => {
+  for (const postTexture of ['reeds', 'pleats'] as const) {
+    const d: Design = {
+      ...base,
+      front: 'O',
+      side: 'C',
+      lift: 0,
+      supports: true,
+      supportType: 'auto',
+      autoDiameter: false,
+      diameter: 2,
+      postTexture,
+    }
+    build(lib, font, d, undefined, ({ base: plate, letters, posts }) => {
+      try {
+        const branches = posts.filter((post) => post.kind === 'Branch')
+        assert.ok(branches.length)
+        for (const { solid, pair } of branches) {
+          const { min, max } = solid.boundingBox()
+          for (const z of [min[2] + 0.02, max[2] - 0.02]) {
+            const cap = solid.slice(z),
+              stroke = letters[pair].slice(z),
+              exposed = cap.subtract(stroke)
+            try {
+              assert.ok(exposed.area() < 0.001, `${postTexture} exposes ${exposed.area()} mm² at ${z}`)
+            } finally {
+              for (const section of [cap, stroke, exposed]) section.delete()
+            }
+          }
+        }
+      } finally {
+        plate?.delete()
+        for (const letter of letters) letter.delete()
+        for (const post of posts) post.solid.delete()
+      }
+    })
+  }
+})
+
 test('repeat and relief change real surfaces, while accent colors reuse the same mesh', () => {
   const d: Design = {
     ...base,
